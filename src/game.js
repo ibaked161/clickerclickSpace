@@ -108,6 +108,11 @@ const BOSSES = [
   { id: "storm-ghost", name: "STURM-PHANTOM", type: "Gewitterboss",  img: "boss-storm", attack: "BLITZ-STURM",   attackEveryMs: 7000, telegraphMs: 2200, interruptHits: 8,  reward: { kind: "pet", id: "spark" } },
   { id: "dragon-queen",name: "GLUT-KÖNIGIN",  type: "Drachenboss",   img: "boss-queen", attack: "METEOR-ATEM",   attackEveryMs: 6400, telegraphMs: 2100, interruptHits: 10, reward: { kind: "armor", id: "ember" } },
   { id: "xeno-hunter", name: "XENO-JÄGER",    type: "Leereboss",     img: "boss-xeno",  attack: "SÄURE-SPRUNG",  attackEveryMs: 5800, telegraphMs: 2000, interruptHits: 12, reward: { kind: "gems", amount: 30 } },
+  // Zweite Runde (Stufe 25–40), danach geht es wieder von vorne los
+  { id: "spore-colossus", name: "SPOREN-KOLOSS", type: "Dschungelboss", img: "boss-sporen",  attack: "SPOREN-WOLKE",  attackEveryMs: 5600, telegraphMs: 2000, interruptHits: 13, reward: { kind: "gems", amount: 35 } },
+  { id: "drill-worm",     name: "BOHR-WURM",     type: "Maschinenboss", img: "boss-bohrwurm", attack: "TUNNEL-BOHRER", attackEveryMs: 5400, telegraphMs: 1950, interruptHits: 14, reward: { kind: "gems", amount: 40 } },
+  { id: "magma-golem",    name: "MAGMA-GOLEM",   type: "Glutboss",      img: "boss-magma",   attack: "LAVA-FAUST",    attackEveryMs: 5200, telegraphMs: 1900, interruptHits: 15, reward: { kind: "gems", amount: 45 } },
+  { id: "rust-colossus",  name: "ROST-KOLOSS",   type: "Schrottboss",   img: "boss-rost",    attack: "GREIF-ZANGE",   attackEveryMs: 5000, telegraphMs: 1850, interruptHits: 16, reward: { kind: "gems", amount: 50 } },
 ];
 
 // Welten wechseln alle 5 Stufen; dieselben Bilder werden per Farbfilter umgefärbt
