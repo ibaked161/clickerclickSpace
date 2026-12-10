@@ -159,7 +159,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
   content: ""; position: absolute; left: 8px; right: 8px; bottom: -8px; height: 8px;
   border-radius: 50%; background: #090f1c66; filter: blur(4px);
 }
-.pet-img { width: 64px; height: 64px; filter: drop-shadow(0 0 10px #0006); }
+.pet-img { width: 64px; height: 64px; filter: drop-shadow(0 0 10px #0006); transform: scaleX(-1); } /* gespiegelt: Pet schaut zum Gegner */
 
 .grass {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; height: 96px; pointer-events: none;
