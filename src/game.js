@@ -81,7 +81,7 @@ const PETS = [
   { id: "alien",  name: "Zibbi das Alien",   desc: "Greift an (30%) · +10% Gold",               cost: 300,   attackShare: 0.3, goldMult: 1.1, critAdd: 0,  dmgMult: 1,    rarity: "green", img: "pet-alien",  shot: "c-hp" },
   { id: "blob",   name: "Glubschi",          desc: "Greift an (50%) · +8% Krit-Chance",         cost: 3500,  attackShare: 0.5, goldMult: 1,   critAdd: 8,  dmgMult: 1,    rarity: "blue",  img: "pet-blob",   shot: "c-magic" },
   { id: "dragon", name: "Funki der Drache",  desc: "Greift an (100%) · +20% Schaden",           cost: 40000, attackShare: 1,   goldMult: 1,   critAdd: 0,  dmgMult: 1.2,  rarity: "red",   img: "pet-dragon", shot: "c-crit" },
-  { id: "spark",  name: "Volt das Phantom",  desc: "Greift an (140%) · +15% Krit · +25% Schaden", cost: null, attackShare: 1.4, goldMult: 1,  critAdd: 15, dmgMult: 1.25, rarity: "red",   img: "boss-storm", shot: "c-accent", bossId: "storm-ghost", facesRight: true },
+  { id: "spark",  name: "Volt das Phantom",  desc: "Greift an (140%) · +15% Krit · +25% Schaden", cost: null, attackShare: 1.4, goldMult: 1,  critAdd: 15, dmgMult: 1.25, rarity: "red",   img: "boss-storm", shot: "c-accent", bossId: "storm-ghost" },
 ];
 
 // Normale Gegner. Ohne "name" werden Bild + Name je Welt umgefärbt (monsterNames der Welt).
