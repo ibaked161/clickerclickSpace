@@ -107,6 +107,7 @@ const BOSSES = [
   { id: "slime-titan", name: "MOOS-TITAN",    type: "Dschungelboss", img: "boss-titan", attack: "WURZEL-SCHLAG", attackEveryMs: 7600, telegraphMs: 2300, interruptHits: 6,  reward: { kind: "weapon", id: "vine" } },
   { id: "storm-ghost", name: "STURM-PHANTOM", type: "Gewitterboss",  img: "boss-storm", attack: "BLITZ-STURM",   attackEveryMs: 7000, telegraphMs: 2200, interruptHits: 8,  reward: { kind: "pet", id: "spark" } },
   { id: "dragon-queen",name: "GLUT-KÖNIGIN",  type: "Drachenboss",   img: "boss-queen", attack: "METEOR-ATEM",   attackEveryMs: 6400, telegraphMs: 2100, interruptHits: 10, reward: { kind: "armor", id: "ember" } },
+  { id: "xeno-hunter", name: "XENO-JÄGER",    type: "Leereboss",     img: "boss-xeno",  attack: "SÄURE-SPRUNG",  attackEveryMs: 5800, telegraphMs: 2000, interruptHits: 12, reward: { kind: "gems", amount: 30 } },
 ];
 
 // Welten wechseln alle 5 Stufen; dieselben Bilder werden per Farbfilter umgefärbt
@@ -485,6 +486,7 @@ function claimAchievements(s) {
 /** Beute nach einem Kill: Boss gibt seine Belohnung (einmalig), sonst 4 % Zufallsdrop */
 function rollLoot(s, boss) {
   const lists = { weapon: [WEAPONS, "weapons"], armor: [ARMORS, "armors"], pet: [PETS, "pets"] };
+  if (boss?.reward.kind === "gems") return { kind: "gems", amount: boss.reward.amount, name: `${boss.reward.amount} Gems` };
   if (boss) {
     const [list, owned] = lists[boss.reward.kind];
     const item = list.find((x) => x.id === boss.reward.id);
@@ -669,8 +671,11 @@ function killMonster() {
     totalGoldEarned: S.totalGoldEarned + gold,
   };
   if (loot) {
-    const list = { weapon: "weapons", armor: "armors", pet: "pets" }[loot.kind];
-    next[list] = [...next[list], loot.id];
+    if (loot.kind === "gems") next.gems += loot.amount;
+    else {
+      const list = { weapon: "weapons", armor: "armors", pet: "pets" }[loot.kind];
+      next[list] = [...next[list], loot.id];
+    }
     showBanner(el.lootBanner, `<div class="loot-banner stage-banner"><div class="pixel t10 gold">BEUTE!</div><div class="ink" style="margin-top:4px">${esc(loot.name)}</div></div>`, 2600);
   }
   setState(track(next, boss ? "boss" : "kill"));
