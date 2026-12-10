@@ -1,0 +1,122 @@
+<!doctype html>
+<!-- Pixel Slay – Arcade Clicker. Komplettes Offline-Spiel in einer Datei: einfach im Browser öffnen. -->
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090f1c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="description" content="Tippe dich durch Wellen süßer Pixel-Monster, sammle Gold und werde mit jedem Upgrade stärker." />
+  <title>Pixel Slay – Arcade Clicker</title>
+  <style>
+/*@@STYLE@@*/
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Kopfzeile -->
+    <header class="topbar">
+      <div class="brand chip">
+        <span class="brand-icon">◆</span>
+        <div>
+          <div class="pixel t10">PIXEL SLAY</div>
+          <div class="dim">Arcade Clicker</div>
+        </div>
+      </div>
+      <div class="top-right">
+        <div class="gold-chip"><span class="coin">●</span><span id="goldText" class="pixel t12">0</span></div>
+        <div class="gems"><span>✧</span><span id="gemText" class="pixel t10">0</span></div>
+        <button id="soundBtn" class="icon-btn" data-action="toggleSound" aria-label="Sound"></button>
+        <button id="settingsBtn" class="icon-btn" data-action="tab" data-arg="settings" aria-label="Einstellungen"></button>
+        <div class="stage-chip chip">
+          <span class="dim">STUFE</span>
+          <span id="stageText" class="pixel t12 accent">01</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- Kampfszene -->
+      <section id="scene" class="scene">
+        <div id="sceneBg" class="layer scene-bg"></div>
+        <div id="particles" class="layer" aria-hidden="true"></div>
+        <div id="sceneFx" class="layer" style="z-index:40" aria-hidden="true"></div>
+        <div id="combo" class="combo" hidden></div>
+        <div class="layer scene-dim"></div>
+        <div class="layer scene-fade"></div>
+        <div class="stage-glow"></div>
+
+        <div class="hero-wrap">
+          <div class="hero-ambient"></div>
+          <div class="hero-shadow"></div>
+          <div class="hero-idle">
+            <div id="heroBody" class="hero-body">
+              <img id="heroImg" class="hero-img pixelated" alt="Held" draggable="false" />
+              <img id="weaponImg" class="hero-weapon weapon-sprite pixelated" alt="" draggable="false" />
+            </div>
+          </div>
+        </div>
+        <div id="petWrap" class="pet-wrap" hidden>
+          <img id="petImg" class="pet-img pixelated" alt="" draggable="false" />
+        </div>
+        <div id="grass" class="grass" aria-hidden="true"></div>
+
+        <div class="scene-content">
+          <div>
+            <div class="monster-head">
+              <div>
+                <div id="bossTag" class="pixel t9 crit" hidden>⚠ BOSSBEGEGNUNG</div>
+                <div id="monName" class="pixel t12"></div>
+                <div id="monInfo" class="dim"></div>
+              </div>
+              <div style="text-align:right">
+                <div class="dim">HP</div>
+                <div id="hpText" class="pixel t12 hpc"></div>
+              </div>
+            </div>
+            <div id="bossRow" class="boss-row" hidden><span>BOSS</span><span id="bossTimer" role="timer"></span></div>
+          </div>
+          <div class="hp-track"><div id="hpBar" class="bar"></div></div>
+
+          <div id="arena" class="arena" role="button" tabindex="0" aria-label="Monster angreifen">
+            <div id="shots" class="layer" style="z-index:20"></div>
+            <div id="floats" class="layer" style="z-index:25"></div>
+            <div id="deathFx" class="death-fx"></div>
+            <div id="monIdle" class="monster-idle">
+              <div id="monHit">
+                <img id="monImg" class="mon-img pixelated" alt="" draggable="false" />
+              </div>
+            </div>
+            <div id="telegraph" class="telegraph" hidden></div>
+            <div id="msgBanner" class="banner-wrap" hidden></div>
+          </div>
+
+          <div id="lootBanner" class="banner-wrap loot" hidden></div>
+          <div id="stageBanner" class="banner-wrap stage" hidden></div>
+        </div>
+
+        <div id="timeoutOverlay" class="overlay" hidden>
+          <div>
+            <div class="pixel crit" style="font-size:14px">ZEIT ABGELAUFEN</div>
+            <button class="btn" style="margin-top:16px" data-action="retryBoss">Boss erneut versuchen</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Seitenpanel: wird komplett von render() gefüllt -->
+      <aside id="panel" class="panel"></aside>
+    </main>
+
+    <div id="modal" class="modal" hidden></div>
+  </div>
+
+  <script>
+/*@@GAME@@*/
+  </script>
+
+  <!-- Bilder und Schriften (eingebettet, damit das Spiel offline als eine Datei läuft) -->
+  <script>
+/*@@ASSETS@@*/
+  </script>
+</body>
+</html>

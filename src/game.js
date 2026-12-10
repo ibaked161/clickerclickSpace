@@ -1,0 +1,1354 @@
+"use strict";
+/* =========================================================
+   PIXEL SLAY – Spiellogik
+   Aufbau:
+     1. Spieldaten (Waffen, Rüstungen, Pets, Monster, Bosse, Welten …)
+     2. Formeln (HP, Gold, Schaden, Kosten)
+     3. Spielstand (Laden, Speichern, Export/Import, Offline-Gold)
+     4. Tagesbelohnungen, Truhen, Prestige, Erfolge
+     5. Sound
+     6. Kampf (Tippen, Auto-Klinge, Pet, Bosse)
+     7. Darstellung (Szene + Panel)
+     8. Start
+   Bilder liegen in window.ASSETS (ganz unten in der Datei).
+   ========================================================= */
+
+/* =========================================================
+   1. SPIELDATEN
+   ========================================================= */
+
+const SAVE_KEY = "pixel-slay-save-v1";
+const PRESTIGE_BONUS = 0.2;      // +20 % Schaden & Gold je Sternenkern
+const ELITE_HP_MULT = 2.5;       // 5. Gegner jeder Stufe ist ein Elite
+const BOSS_TIME_MS = 30000;      // Zeitlimit für Bosse
+const PET_INTERVAL_MS = 1000;
+const COMBO_WINDOW_MS = 1600;
+const KILLS_PER_STAGE = 5;
+const BOSS_EVERY = 5;            // jede 5. Stufe ist ein Boss
+const MONSTERS_PER_CHEST = 25;
+const MAX_OFFLINE_S = 86400;     // Offline-Gold höchstens 24 h
+const LOOT_DROP_CHANCE = 0.04;   // 4 % Chance auf Beute pro Monster
+const PRESTIGE_STAGES = 20;      // je 20 Stufen ein Sternenkern
+
+const RARITY = {
+  green:  { name: "GRÜN",   label: "Grün" },
+  blue:   { name: "BLAU",   label: "Blau" },
+  red:    { name: "ROT",    label: "Rot" },
+  orange: { name: "ORANGE", label: "Orange" },
+};
+
+/** Schussmuster: Winkel-Versatz und Verzögerung je Projektil */
+const SHOT_PATTERNS = {
+  bolt:   { angles: [0], delays: [0], ms: 180 },
+  spread: { angles: [-12, -6, 0, 6, 12], delays: [0, 0, 0, 0, 0], ms: 220 },
+  beam:   { angles: [0], delays: [0], ms: 240 },
+  burst:  { angles: [0, 0, 0], delays: [0, 85, 170], ms: 180 },
+  orb:    { angles: [0], delays: [0], ms: 380 },
+};
+
+// cost: null = nur als Beute erhältlich
+const WEAPONS = [
+  { id: "blaster", name: "Dschungel-Blaster",   desc: "Dein treuer Starter",                   cost: 0,     dmgMult: 1,   rarity: "green",  pattern: "bolt",   shot: "c-accent" },
+  { id: "plasma",  name: "Plasma-Gewehr",       desc: "3-Schuss-Salve · ×1.6 Schaden",         cost: 500,   dmgMult: 1.6, rarity: "green",  pattern: "burst",  shot: "c-hp" },
+  { id: "shotgun", name: "Donner-Schrotflinte", desc: "5 Schrotkugeln · ×1.9 Gesamtschaden",   cost: 1500,  dmgMult: 1.9, rarity: "blue",   pattern: "spread", shot: "c-gold" },
+  { id: "laser",   name: "Laser-Pistole",       desc: "Sofortiger Laserstrahl · ×2.2 Schaden", cost: 3000,  dmgMult: 2.2, rarity: "blue",   pattern: "beam",   shot: "c-accent" },
+  { id: "frost",   name: "Frost-Kanone",        desc: "Frostkugel · ×2.5 Schaden",             cost: 5000,  dmgMult: 2.5, rarity: "blue",   pattern: "orb",    shot: "c-ink" },
+  { id: "star",    name: "Sternen-Laser",       desc: "Laserstrahl · ×4 Schaden",              cost: 60000, dmgMult: 4,   rarity: "red",    pattern: "beam",   shot: "c-gold" },
+  { id: "gatling", name: "Inferno-Gatling",     desc: "Salvenfeuer · ×3.6 Schaden",            cost: 25000, dmgMult: 3.6, rarity: "red",    pattern: "burst",  shot: "c-crit" },
+  { id: "tesla",   name: "Tesla-Spule",         desc: "Blitzstrahl · ×5.5 Schaden",            cost: 180000,dmgMult: 5.5, rarity: "red",    pattern: "beam",   shot: "c-accent" },
+  { id: "phoenix", name: "Phönix-Kanone",       desc: "Feuerkugel · ×9 Schaden · seltene Beute", cost: null, dmgMult: 9, rarity: "orange", pattern: "orb",    shot: "c-gold" },
+  { id: "void",    name: "Leere-Zerstörer",     desc: "×7 Schaden · seltene Beute",            cost: null,  dmgMult: 7,   rarity: "orange", pattern: "orb",    shot: "c-magic" },
+  { id: "vine",    name: "Titanen-Ranke",       desc: "×3.2 Schaden · Bossbeute",              cost: null,  dmgMult: 3.2, rarity: "blue",   pattern: "burst",  shot: "c-hp", bossId: "slime-titan" },
+];
+/** Leuchtfarbe der Waffe (für Skins) */
+const WEAPON_TONE = { plasma: "var(--hp)", vine: "var(--hp)", shotgun: "var(--gold)", star: "var(--gold)", frost: "var(--ink)", void: "var(--magic)" };
+
+// Rüstungen bestimmen das Aussehen des Helden
+const ARMORS = [
+  { id: "vest",    name: "Dschungel-Weste",    desc: "Leicht & bequem",                        cost: 0,      goldMult: 1,    critDmgAdd: 0,    dmgMult: 1,    rarity: "green",  img: "armor-vest" },
+  { id: "neon",    name: "Neon-Panzer",        desc: "+25% Gold",                              cost: 800,    goldMult: 1.25, critDmgAdd: 0,    dmgMult: 1,    rarity: "green",  img: "armor-neon" },
+  { id: "crystal", name: "Kristall-Rüstung",   desc: "+40% Gold · +0.75× Krit-Schaden",        cost: 9000,   goldMult: 1.4,  critDmgAdd: 0.75, dmgMult: 1,    rarity: "blue",   img: "armor-crystal" },
+  { id: "dragon",  name: "Drachen-Rüstung",    desc: "+75% Gold · +1.5× Krit · +30% Schaden",  cost: 100000, goldMult: 1.75, critDmgAdd: 1.5,  dmgMult: 1.3,  rarity: "red",    img: "armor-dragon" },
+  { id: "cyber",   name: "Cyber-Mech",         desc: "+55% Gold · +1× Krit · +10% Schaden",    cost: 35000,  goldMult: 1.55, critDmgAdd: 1,    dmgMult: 1.1,  rarity: "blue",   img: "armor-cyber" },
+  { id: "shadow",  name: "Schatten-Assassine", desc: "+90% Gold · +2.5× Krit · +40% Schaden",  cost: 300000, goldMult: 1.9,  critDmgAdd: 2.5,  dmgMult: 1.4,  rarity: "red",    img: "armor-shadow" },
+  { id: "paladin", name: "Sonnen-Paladin",     desc: "+150% Gold · +2.5× Krit · +90% Schaden", cost: 900000, goldMult: 2.5,  critDmgAdd: 2.5,  dmgMult: 1.9,  rarity: "red",    img: "armor-paladin" },
+  { id: "ember",   name: "Glutkronen-Panzer",  desc: "+120% Gold · +2× Krit · +75% Schaden",   cost: null,   goldMult: 2.2,  critDmgAdd: 2,    dmgMult: 1.75, rarity: "orange", img: "armor-ember", bossId: "dragon-queen" },
+];
+
+// attackShare = Anteil deines Tippschadens, den das Pet pro Sekunde macht
+const PETS = [
+  { id: "alien",  name: "Zibbi das Alien",   desc: "Greift an (30%) · +10% Gold",               cost: 300,   attackShare: 0.3, goldMult: 1.1, critAdd: 0,  dmgMult: 1,    rarity: "green", img: "pet-alien",  shot: "c-hp" },
+  { id: "blob",   name: "Glubschi",          desc: "Greift an (50%) · +8% Krit-Chance",         cost: 3500,  attackShare: 0.5, goldMult: 1,   critAdd: 8,  dmgMult: 1,    rarity: "blue",  img: "pet-blob",   shot: "c-magic" },
+  { id: "dragon", name: "Funki der Drache",  desc: "Greift an (100%) · +20% Schaden",           cost: 40000, attackShare: 1,   goldMult: 1,   critAdd: 0,  dmgMult: 1.2,  rarity: "red",   img: "pet-dragon", shot: "c-crit" },
+  { id: "spark",  name: "Volt das Phantom",  desc: "Greift an (140%) · +15% Krit · +25% Schaden", cost: null, attackShare: 1.4, goldMult: 1,  critAdd: 15, dmgMult: 1.25, rarity: "red",   img: "boss-storm", shot: "c-accent", bossId: "storm-ghost" },
+];
+
+// Normale Gegner. Ohne "name" werden Bild + Name je Welt umgefärbt (monsterNames der Welt).
+const MONSTERS = {
+  slime:        { type: "Slime",   img: "mon-slime" },
+  wisp:         { type: "Geist",   img: "mon-wisp" },
+  shroom:       { type: "Pilz",    img: "mon-shroom" },
+  dracho:       { type: "Drache",  img: "mon-dracho" },
+  moospilz:     { type: "Pilz",    img: "mon-moospilz",     name: "MOOS-PILZ" },
+  helmschleim:  { type: "Slime",   img: "mon-helmschleim",  name: "HELM-SCHLEIM" },
+  grille:       { type: "Insekt",  img: "mon-grille",       name: "KRISTALL-GRILLE" },
+  larve:        { type: "Larve",   img: "mon-larve",        name: "VISOR-LARVE" },
+  panzerkaefer: { type: "Käfer",   img: "mon-panzerkaefer", name: "PANZER-KÄFER" },
+  rostkaefer:   { type: "Käfer",   img: "mon-rostkaefer",   name: "ROST-KÄFER" },
+  schrottbot:   { type: "Roboter", img: "mon-schrottbot",   name: "SCHROTT-BOT" },
+  kern:         { type: "Energie", img: "mon-kern",         name: "ENERGIE-KERN" },
+  drohne:       { type: "Drohne",  img: "mon-drohne",       name: "SPÄH-DROHNE" },
+  sporenspinne: { type: "Pilz",    img: "mon-sporenspinne", name: "SPOREN-SPINNE" },
+};
+const CLASSIC = ["slime", "wisp", "shroom", "dracho"];  // Reihenfolge passt zu monsterNames
+
+const BOSSES = [
+  { id: "slime-titan", name: "MOOS-TITAN",    type: "Dschungelboss", img: "boss-titan", attack: "WURZEL-SCHLAG", attackEveryMs: 7600, telegraphMs: 2300, interruptHits: 6,  reward: { kind: "weapon", id: "vine" } },
+  { id: "storm-ghost", name: "STURM-PHANTOM", type: "Gewitterboss",  img: "boss-storm", attack: "BLITZ-STURM",   attackEveryMs: 7000, telegraphMs: 2200, interruptHits: 8,  reward: { kind: "pet", id: "spark" } },
+  { id: "dragon-queen",name: "GLUT-KÖNIGIN",  type: "Drachenboss",   img: "boss-queen", attack: "METEOR-ATEM",   attackEveryMs: 6400, telegraphMs: 2100, interruptHits: 10, reward: { kind: "armor", id: "ember" } },
+];
+
+// Welten wechseln alle 5 Stufen; dieselben Bilder werden per Farbfilter umgefärbt
+const BIOMES = [
+  { id: "jungle", name: "SMARAGD-DSCHUNGEL", sceneFilter: "none", monsterFilter: "none", grassFilter: "brightness(1.4) saturate(0.8)", particle: "leaf", tone: 440,
+    monsterNames: ["MOOS-SPROSS", "WISP-WICHTEL", "PILZ-PUMMEL", "MINI-DRACHO"],
+    monsters: ["slime", "moospilz", "wisp", "helmschleim", "shroom", "dracho"] },
+  { id: "frost", name: "FROSTGIPFEL", sceneFilter: "hue-rotate(150deg) saturate(0.65) brightness(1.12)", monsterFilter: "hue-rotate(150deg) saturate(0.9)", grassFilter: "hue-rotate(60deg) saturate(0.3) brightness(1.7)", particle: "snow", tone: 523,
+    monsterNames: ["EIS-GLIBBER", "FROST-SPUK", "SCHNEE-PILZ", "KRISTALL-DRACHO"],
+    monsters: ["slime", "grille", "wisp", "larve", "shroom", "panzerkaefer", "dracho"] },
+  { id: "ember", name: "GLUTWÜSTE", sceneFilter: "hue-rotate(-70deg) saturate(1.35) brightness(0.95)", monsterFilter: "hue-rotate(-90deg) saturate(1.3)", grassFilter: "hue-rotate(-110deg) saturate(1.1) brightness(0.9)", particle: "ember", tone: 330,
+    monsterNames: ["LAVA-KLECKS", "ASCHE-GEIST", "GLUT-PILZ", "MAGMA-DRACHO"],
+    monsters: ["slime", "rostkaefer", "wisp", "schrottbot", "shroom", "dracho"] },
+  { id: "void", name: "LEERE-NEBEL", sceneFilter: "hue-rotate(210deg) saturate(1.2) brightness(0.78)", monsterFilter: "hue-rotate(230deg) saturate(1.4)", grassFilter: "hue-rotate(140deg) saturate(1.1) brightness(0.75)", particle: "spark", tone: 262,
+    monsterNames: ["NEBEL-SCHLEIM", "SCHATTEN-WISP", "STERN-PILZ", "LEERE-DRACHO"],
+    monsters: ["slime", "kern", "wisp", "drohne", "shroom", "sporenspinne", "dracho"] },
+];
+
+const UPGRADES = [
+  { kind: "dmg",     key: "dmgLvl",     icon: "▲", iconClass: "ic-crit",  title: "Schaden",
+    desc: (l) => `${fmt(tapDamage(l))} → ${fmt(tapDamage(l + 1))} pro Treffer` },
+  { kind: "crit",    key: "critLvl",    icon: "✦", iconClass: "ic-gold",  title: "Krit-Chance",
+    desc: (l) => `${critChance(l)}% → ${critChance(l + 1)}% kritisch` },
+  { kind: "critDmg", key: "critDmgLvl", icon: "◆", iconClass: "ic-magic", title: "Krit-Schaden",
+    desc: (l) => `${critMult(l).toFixed(2)}× → ${critMult(l + 1).toFixed(2)}× Schaden` },
+];
+
+const expGoal = (base, factor) => (tier) => Math.ceil(base * factor ** tier);
+const ACHIEVEMENTS = [
+  { id: "kills",   name: "MONSTERJÄGER", icon: "✦", tiers: 200, value: (s) => s.totalKills,      goal: expGoal(1, 1.12),   label: (g) => `Besiege ${fmt(g)} Monster` },
+  { id: "stage",   name: "ENTDECKER",    icon: "▲", tiers: 200, value: (s) => s.maxStage,        goal: (t) => 2 + t * 2,   label: (g) => `Erreiche Stufe ${g}` },
+  { id: "bosses",  name: "BOSSBRECHER",  icon: "♛", tiers: 200, value: (s) => s.bossesDefeated,  goal: (t) => t + 1,       label: (g) => `Besiege ${g} Bosse` },
+  { id: "damage",  name: "ZERSTÖRER",    icon: "◆", tiers: 200, value: (s) => s.totalDamage,     goal: expGoal(100, 1.18), label: (g) => `Verursache ${fmt(g)} Schaden` },
+  { id: "gold",    name: "SCHATZJÄGER",  icon: "●", tiers: 200, value: (s) => s.totalGoldEarned, goal: expGoal(50, 1.18),  label: (g) => `Verdiene ${fmt(g)} Gold` },
+];
+const ACHIEVEMENT_TOTAL = ACHIEVEMENTS.reduce((n, a) => n + a.tiers, 0);
+const tierGemReward = (tier) => 1 + Math.floor(tier / 5);
+
+const SKINS = [
+  { id: "hero-shadow",    kind: "hero",   name: "Schatten-Agent", price: 2500, currency: "gold", filter: "grayscale(0.6) brightness(0.8) contrast(1.2)" },
+  { id: "hero-solar",     kind: "hero",   name: "Solar-Ritter",   price: 30,   currency: "gems", filter: "sepia(0.5) saturate(1.8) hue-rotate(-15deg) brightness(1.1)" },
+  { id: "hero-neon",      kind: "hero",   name: "Neon-Phantom",   price: 60,   currency: "gems", filter: "hue-rotate(250deg) saturate(1.6) brightness(1.1)" },
+  { id: "weapon-gold",    kind: "weapon", name: "Goldglanz",      price: 4000, currency: "gold", tone: "var(--gold)" },
+  { id: "weapon-crimson", kind: "weapon", name: "Blutmond",       price: 25,   currency: "gems", tone: "var(--crit)" },
+  { id: "weapon-astral",  kind: "weapon", name: "Astral-Glühen",  price: 50,   currency: "gems", tone: "var(--magic)" },
+  { id: "pet-ghost",      kind: "pet",    name: "Geisterhauch",   price: 1500, currency: "gold", filter: "opacity(0.75) brightness(1.3) saturate(0.4)" },
+  { id: "pet-rainbow",    kind: "pet",    name: "Regenbogen",     price: 40,   currency: "gems", filter: "hue-rotate(120deg) saturate(1.8)" },
+];
+const SKIN_SLOT = { hero: "heroSkin", weapon: "weaponSkin", pet: "petSkin" };
+
+// Beispiel-Rangliste (keine Online-Anbindung)
+const LEADERBOARD = [
+  { name: "PixelQueen", stage: 142, dps: 98000 }, { name: "NoScopeNils", stage: 118, dps: 61000 },
+  { name: "SlimeSlayer", stage: 97, dps: 33000 }, { name: "Lena_Laser", stage: 81, dps: 18500 },
+  { name: "BossBuster", stage: 64, dps: 9200 },   { name: "Glubschi4Ever", stage: 47, dps: 3900 },
+  { name: "MoosMax", stage: 33, dps: 1400 },      { name: "TapTapTim", stage: 21, dps: 420 },
+  { name: "Neuling99", stage: 9, dps: 60 },
+];
+
+const CHEST_ODDS = [
+  { rarity: "green", chance: 60 }, { rarity: "blue", chance: 28 },
+  { rarity: "red", chance: 10 },   { rarity: "orange", chance: 2 },
+];
+const CHEST_DUPLICATE_GEMS = { green: 5, blue: 15, red: 40, orange: 100 };
+const DAILY_GIFTS = [5, 8, 10, 12, 15, 20, 30];  // Gems für Tag 1–7
+const DAILY_QUESTS = [
+  { id: "taps",   name: "100 Treffer landen",  goal: 100, gems: 10 },
+  { id: "kills",  name: "25 Monster besiegen", goal: 25,  gems: 15 },
+  { id: "bosses", name: "Einen Boss besiegen", goal: 1,   gems: 20 },
+];
+const WHEEL = [
+  { label: "100 Gold", gold: 100, gems: 0,  chests: 0 },
+  { label: "10 Gems",  gold: 0,   gems: 10, chests: 0 },
+  { label: "1 Truhe",  gold: 0,   gems: 0,  chests: 1 },
+  { label: "500 Gold", gold: 500, gems: 0,  chests: 0 },
+  { label: "25 Gems",  gold: 0,   gems: 25, chests: 0 },
+  { label: "2 Truhen", gold: 0,   gems: 0,  chests: 2 },
+];
+
+/* =========================================================
+   2. FORMELN
+   ========================================================= */
+
+const isBossStage = (stage) => stage % BOSS_EVERY === 0;
+const isElite = (stage, kills) => !isBossStage(stage) && kills === KILLS_PER_STAGE - 1;
+const bossFor = (stage) => (isBossStage(stage) ? BOSSES[(stage / BOSS_EVERY - 1) % BOSSES.length] : null);
+/** Welcher normale Gegner gerade dran ist: wechselt mit jedem Kill durch die Liste der Welt */
+function monsterFor(stage, kills) {
+  const biome = biomeFor(stage), id = biome.monsters[(stage - 1 + kills) % biome.monsters.length];
+  const m = MONSTERS[id], classic = CLASSIC.indexOf(id);
+  return { ...m, id, recolor: !m.name, name: m.name ?? biome.monsterNames[classic] };
+}
+const biomeFor = (stage) => BIOMES[Math.floor((stage - 1) / BOSS_EVERY) % BIOMES.length];
+
+function monsterHp(stage, elite = false) {
+  const base = Math.floor(12 * 1.35 ** (stage - 1));
+  if (isBossStage(stage)) return base * 6;
+  return elite ? Math.floor(base * ELITE_HP_MULT) : base;
+}
+function monsterGold(stage, elite = false) {
+  const base = Math.floor(5 * 1.22 ** (stage - 1)) + 3;
+  return base * (isBossStage(stage) ? 5 : elite ? 3 : 1);
+}
+const bossPenalty = (gold) => Math.min(gold, Math.max(5, Math.floor(gold * 0.08)));
+const tapDamage = (lvl) => 4 + lvl * 2;
+const critChance = (lvl) => Math.min(5 + lvl * 3, 75);
+const critMult = (lvl) => 2 + lvl * 0.25;
+const prestigeMult = (s) => 1 + (s.engagement?.prestige || 0) * PRESTIGE_BONUS;
+const autoDps = (s) => s.autoLvl * 3 * prestigeMult(s);
+
+function upgradeCost(kind, lvl) {
+  switch (kind) {
+    case "dmg":     return Math.floor(10 * 1.35 ** lvl);
+    case "crit":    return Math.floor(40 * 1.9 ** lvl);
+    case "critDmg": return Math.floor(80 * 1.95 ** lvl);
+    case "auto":    return Math.floor(60 * 1.55 ** lvl);
+  }
+}
+
+const weaponById = (id) => WEAPONS.find((w) => w.id === id) ?? WEAPONS[0];
+const armorById = (id) => ARMORS.find((a) => a.id === id) ?? ARMORS[0];
+const petById = (id) => PETS.find((p) => p.id === id) ?? null;
+const skinById = (id) => SKINS.find((k) => k.id === id) ?? null;
+
+/** Gesamtboni aus Waffe, Rüstung, Pet und Prestige */
+function bonuses(s) {
+  const w = weaponById(s.weapon), a = armorById(s.armor), p = petById(s.pet), pm = prestigeMult(s);
+  return {
+    dmgMult: w.dmgMult * a.dmgMult * (p?.dmgMult ?? 1) * pm,
+    goldMult: a.goldMult * (p?.goldMult ?? 1) * pm,
+    critAdd: p?.critAdd ?? 0,
+    critDmgAdd: a.critDmgAdd,
+  };
+}
+const petDamage = (s, p = petById(s.pet)) =>
+  p ? Math.max(1, Math.round(tapDamage(s.dmgLvl) * bonuses(s).dmgMult * p.attackShare)) : 0;
+
+/** Zahlen kurz schreiben: 1.2K, 35M … */
+function fmt(n) {
+  if (n < 1000) return String(Math.floor(n));
+  const units = ["K", "M", "B", "T", "Qa", "Qi"];
+  let i = -1;
+  while (n >= 1000 && i < units.length - 1) { n /= 1000; i++; }
+  return (n < 10 ? n.toFixed(1) : n.toFixed(0)) + units[i];
+}
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+/* =========================================================
+   3. SPIELSTAND
+   ========================================================= */
+
+function newGame() {
+  return {
+    gold: 0, stage: 1, kills: 0, hp: monsterHp(1),
+    dmgLvl: 0, critLvl: 0, critDmgLvl: 0, autoLvl: 0,
+    totalKills: 0, bossesDefeated: 0, totalGoldEarned: 0, totalDamage: 0, maxStage: 1,
+    gems: 0, lastOnline: 0, achievementTiers: {}, cosmetics: [],
+    heroSkin: "none", weaponSkin: "none", petSkin: "none", sound: true,
+    weapons: ["blaster"], armors: ["vest"], pets: [],
+    weapon: "blaster", armor: "vest", pet: null,
+  };
+}
+
+/** Prüft einen geladenen Spielstand und repariert fehlende/kaputte Werte */
+function sanitize(raw) {
+  const d = newGame();
+  if (!raw || typeof raw !== "object") return d;
+  const s = { ...d, ...raw };
+  const known = (list, ids) => (Array.isArray(ids) ? ids.filter((id) => list.some((x) => x.id === id)) : []);
+  s.stage = Math.max(1, Math.floor(Number(s.stage)) || 1);
+  s.weapons = known(WEAPONS, s.weapons); if (!s.weapons.length) s.weapons = [...d.weapons];
+  s.armors = known(ARMORS, s.armors);    if (!s.armors.length) s.armors = [...d.armors];
+  s.pets = known(PETS, s.pets);
+  if (!s.weapons.includes(s.weapon)) s.weapon = s.weapons[0];
+  if (!s.armors.includes(s.armor)) s.armor = s.armors[0];
+  if (s.pet && !s.pets.includes(s.pet)) s.pet = null;
+  s.kills = Math.max(0, Math.min(KILLS_PER_STAGE - 1, Math.floor(Number(s.kills)) || 0));
+  s.cosmetics = Array.isArray(s.cosmetics) ? s.cosmetics.filter((c) => typeof c === "string") : [];
+  s.achievementTiers = s.achievementTiers && typeof s.achievementTiers === "object" ? s.achievementTiers : {};
+  s.maxStage = Math.max(Number(s.maxStage) || 1, s.stage);
+  for (const k of ["gems", "totalDamage", "lastOnline", "gold", "totalKills", "bossesDefeated", "totalGoldEarned",
+                   "dmgLvl", "critLvl", "critDmgLvl", "autoLvl"]) s[k] = Number(s[k]) || 0;
+  const maxHp = monsterHp(s.stage, isElite(s.stage, s.kills));
+  s.hp = Number(s.hp) > 0 ? Math.min(Number(s.hp), maxHp) : maxHp;
+  return s;
+}
+
+function loadGame() {
+  const raw = localStorage.getItem(SAVE_KEY);
+  return raw ? sanitize(JSON.parse(raw)) : null;
+}
+function saveGame() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ ...S, lastOnline: Date.now() })); } catch {}
+}
+let saveTimer = 0;
+function scheduleSave() {
+  if (!saveTimer) saveTimer = setTimeout(() => { saveTimer = 0; saveGame(); }, 500);
+}
+
+function exportCode(s) {
+  const bytes = new TextEncoder().encode(JSON.stringify(s));
+  let bin = "";
+  bytes.forEach((b) => (bin += String.fromCharCode(b)));
+  return btoa(bin);
+}
+function importCode(code) {
+  const t = code.trim();
+  const json = t.startsWith("{") ? t : new TextDecoder().decode(Uint8Array.from(atob(t), (c) => c.charCodeAt(0)));
+  const data = JSON.parse(json);
+  if (!data || typeof data !== "object" || !("stage" in data)) throw new Error("Kein Pixel-Slay-Spielstand");
+  return sanitize(data);
+}
+
+/** Was Auto-Klinge und Pet erledigt haben, während das Spiel zu war */
+function offlineEarnings(s, now) {
+  if (!s.lastOnline) return null;
+  const seconds = Math.min(MAX_OFFLINE_S, Math.floor((now - s.lastOnline) / 1000));
+  if (seconds < 60) return null;
+  const dps = autoDps(s) + (petById(s.pet) ? tapDamage(s.dmgLvl) * bonuses(s).dmgMult * petById(s.pet).attackShare : 0);
+  const kills = Math.floor((dps * seconds) / monsterHp(s.stage));
+  return { seconds, kills, gold: Math.floor(kills * monsterGold(s.stage) * bonuses(s).goldMult) };
+}
+function fmtDuration(sec) {
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+  return h ? `${h} Std ${m} Min` : `${m} Min`;
+}
+
+/* =========================================================
+   4. TÄGLICHES, TRUHEN, PRESTIGE, ERFOLGE, BEUTE
+   ========================================================= */
+
+const todayUTC = (t) => new Date(t).toISOString().slice(0, 10);
+const nonNeg = (v) => Math.max(0, Math.floor(Number(v) || 0));
+
+/** Tages-/Truhen-/Prestige-Daten; Tageszähler starten jeden UTC-Tag neu */
+function engagement(s, now = Date.now()) {
+  const e = s.engagement, day = todayUTC(now), same = e?.day === day;
+  return {
+    day,
+    giftDay: typeof e?.giftDay === "string" ? e.giftDay : "",
+    giftCount: nonNeg(e?.giftCount),
+    wheelDay: typeof e?.wheelDay === "string" ? e.wheelDay : "",
+    taps: same ? nonNeg(e?.taps) : 0,
+    kills: same ? nonNeg(e?.kills) : 0,
+    bosses: same ? nonNeg(e?.bosses) : 0,
+    quests: same && Array.isArray(e?.quests) ? e.quests : [],
+    chests: nonNeg(e?.chests),
+    chestProgress: nonNeg(e?.chestProgress) % MONSTERS_PER_CHEST,
+    prestige: nonNeg(e?.prestige),
+  };
+}
+
+/** Zählt Treffer, Kills und Bosse für Quests und Truhen */
+function track(s, what, now = Date.now()) {
+  const e = engagement(s, now);
+  if (what === "tap") e.taps++;
+  else {
+    e.kills++;
+    if (what === "boss") { e.bosses++; e.chests++; }
+    if (++e.chestProgress >= MONSTERS_PER_CHEST) { e.chests++; e.chestProgress = 0; }
+  }
+  return { ...s, engagement: e };
+}
+
+function claimDailyGift(s) {
+  const e = engagement(s);
+  if (e.giftDay === e.day) return s;
+  const gems = DAILY_GIFTS[e.giftCount % DAILY_GIFTS.length];
+  e.giftDay = e.day;
+  e.giftCount++;
+  if (e.giftCount % 7 === 0) e.chests++;
+  return { ...s, gems: s.gems + gems, engagement: e };
+}
+
+function claimQuest(s, id) {
+  const e = engagement(s), q = DAILY_QUESTS.find((x) => x.id === id);
+  if (!q || e.quests.includes(id) || e[q.id] < q.goal) return s;
+  e.quests = [...e.quests, id];
+  return { ...s, gems: s.gems + q.gems, engagement: e };
+}
+
+function spinWheel(s, index) {
+  const e = engagement(s), prize = WHEEL[index];
+  if (e.wheelDay === e.day || !prize) return s;
+  e.wheelDay = e.day;
+  e.chests += prize.chests;
+  return { ...s, gold: s.gold + prize.gold, totalGoldEarned: s.totalGoldEarned + prize.gold, gems: s.gems + prize.gems, engagement: e };
+}
+
+function openChest(s) {
+  const e = engagement(s);
+  if (!e.chests) return { save: s, reward: null };
+  e.chests--;
+  // Seltenheit auswürfeln
+  let roll = Math.random() * 100, rarity = "orange";
+  for (const o of CHEST_ODDS) { if (roll < o.chance) { rarity = o.rarity; break; } roll -= o.chance; }
+  // Noch nicht besessene Ausrüstung dieser Seltenheit (ohne Bossbeute)
+  const pool = [
+    ...WEAPONS.filter((x) => !x.bossId && x.rarity === rarity && !s.weapons.includes(x.id)).map((x) => ({ ...x, list: "weapons", kind: "weapon" })),
+    ...ARMORS.filter((x) => !x.bossId && x.rarity === rarity && !s.armors.includes(x.id)).map((x) => ({ ...x, list: "armors", kind: "armor" })),
+    ...PETS.filter((x) => !x.bossId && x.rarity === rarity && !s.pets.includes(x.id)).map((x) => ({ ...x, list: "pets", kind: "pet" })),
+  ];
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  if (!pick) {
+    const gems = CHEST_DUPLICATE_GEMS[rarity];
+    return { save: { ...s, gems: s.gems + gems, engagement: e }, reward: { name: `${gems} Gems`, rarity, gems } };
+  }
+  return {
+    save: { ...s, [pick.list]: [...s[pick.list], pick.id], engagement: e },
+    reward: { name: pick.name, rarity, kind: pick.kind, id: pick.id },
+  };
+}
+
+const prestigeGain = (s) => Math.floor(s.stage / PRESTIGE_STAGES);
+function ascend(s) {
+  const gain = prestigeGain(s);
+  if (!gain) return s;
+  const e = engagement(s);
+  e.prestige += gain;
+  return {
+    ...s, gold: 0, stage: 1, kills: 0, hp: monsterHp(1),
+    dmgLvl: 0, critLvl: 0, critDmgLvl: 0, autoLvl: 0,
+    weapon: "blaster", armor: "vest", pet: null,
+    lastOnline: Date.now(), engagement: e,
+  };
+}
+
+const achTier = (s, a) => {
+  const n = Number(s.achievementTiers[a.id]);
+  return Number.isFinite(n) ? Math.max(0, Math.min(a.tiers, Math.floor(n))) : 0;
+};
+function achReady(s, a) {
+  const v = a.value(s), start = achTier(s, a);
+  let t = start;
+  while (t < a.tiers && v >= a.goal(t)) t++;
+  return t - start;
+}
+const achDone = (s) => ACHIEVEMENTS.reduce((n, a) => n + achTier(s, a), 0);
+function claimAchievements(s) {
+  const tiers = { ...s.achievementTiers };
+  let gems = 0;
+  for (const a of ACHIEVEMENTS) {
+    const from = achTier(s, a), ready = achReady(s, a);
+    for (let t = from; t < from + ready; t++) gems += tierGemReward(t);
+    tiers[a.id] = from + ready;
+  }
+  return { ...s, achievementTiers: tiers, gems: s.gems + gems };
+}
+
+/** Beute nach einem Kill: Boss gibt seine Belohnung (einmalig), sonst 4 % Zufallsdrop */
+function rollLoot(s, boss) {
+  const lists = { weapon: [WEAPONS, "weapons"], armor: [ARMORS, "armors"], pet: [PETS, "pets"] };
+  if (boss) {
+    const [list, owned] = lists[boss.reward.kind];
+    const item = list.find((x) => x.id === boss.reward.id);
+    return item && !s[owned].includes(item.id) ? { kind: boss.reward.kind, id: item.id, name: item.name } : null;
+  }
+  if (Math.random() >= LOOT_DROP_CHANCE) return null;
+  const pool = Object.entries(lists).flatMap(([kind, [list, owned]]) =>
+    list.filter((x) => !x.bossId && !s[owned].includes(x.id)).map((x) => ({ kind, id: x.id, name: x.name })));
+  return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+}
+
+/* =========================================================
+   5. SOUND (kleine Chiptune-Töne per Web Audio)
+   ========================================================= */
+
+const Sound = {
+  ctx: null, muted: false, musicTimer: null, step: 0,
+  melody: [220, 0, 330, 440, 262, 0, 392, 330, 196, 0, 294, 392, 262, 330, 294, 0],
+  sfx: {
+    hit:   { mult: [1], dur: 0.05, type: "square", vol: 0.03 },
+    crit:  { mult: [1.5, 2], dur: 0.06, type: "square", vol: 0.05 },
+    kill:  { mult: [1, 1.25, 1.5], dur: 0.07, type: "triangle", vol: 0.08 },
+    boss:  { mult: [0.5, 0.75, 1, 1.5, 2], dur: 0.09, type: "sawtooth", vol: 0.06 },
+    biome: { mult: [1, 1.5, 2, 3], dur: 0.14, type: "triangle", vol: 0.07 },
+  },
+  /** Muss nach einer Nutzeraktion aufgerufen werden (Browser-Regel) */
+  unlock() {
+    if (this.ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    if (this.ctx.state === "suspended") this.ctx.resume();
+    this.setEnabled(!this.muted);
+  },
+  setEnabled(on) {
+    this.muted = !on;
+    if (!on && this.musicTimer) { clearInterval(this.musicTimer); this.musicTimer = null; }
+    if (on && this.ctx && !this.musicTimer) this.musicTimer = setInterval(() => this.musicStep(), 300);
+  },
+  tone(freq, start, dur, type, vol) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, start);
+    g.gain.exponentialRampToValueAtTime(1e-4, start + dur);
+    o.connect(g).connect(c.destination);
+    o.start(start); o.stop(start + dur + 0.02);
+  },
+  musicStep() {
+    if (this.muted || !this.ctx || document.hidden) return;
+    const f = this.melody[this.step++ % this.melody.length];
+    if (f) this.tone(f, this.ctx.currentTime, 0.25, "triangle", 0.018);
+  },
+  play(name, base) {
+    if (this.muted || !this.ctx) return;
+    const s = this.sfx[name], t = this.ctx.currentTime;
+    s.mult.forEach((m, i) => this.tone(base * m, t + i * s.dur, s.dur, s.type, s.vol));
+  },
+};
+
+/* =========================================================
+   6. KAMPF
+   ========================================================= */
+
+let S = newGame();          // gespeicherter Spielstand
+const UI = {                // alles, was nicht gespeichert wird
+  loaded: false,
+  tab: "up",
+  preview: null,            // Skin-Vorschau
+  skinTab: "hero",
+  dead: false,              // Monster stirbt gerade (keine Treffer)
+  generation: 0,            // ändert sich bei Kill/Reset → verspätete Schüsse verfallen
+  epoch: 0,                 // ändert sich bei Reset/Prestige
+  combo: 0, comboLast: 0, comboTimer: 0,
+  bossAttack: null,         // { id, hits } während ein Bossangriff lädt
+  bossTimedOut: false,
+  bossEnd: 0, bossLeft: BOSS_TIME_MS,
+  bossTimers: [],
+  attackSeq: 0,
+  modal: null,              // { type: "welcome" | "chest" | "prestige", ... }
+  wheel: null,              // { index, turns }
+  wheelSpinning: false,
+  dailyMsg: "",
+  settingsMsg: "",
+};
+
+/** Spielstand ändern + neu zeichnen + speichern */
+function setState(next) {
+  S = next;
+  scheduleSave();
+  requestRender();
+}
+
+function addCombo(now) {
+  UI.combo = now - UI.comboLast <= COMBO_WINDOW_MS ? UI.combo + 1 : 1;
+  UI.comboLast = now;
+  clearTimeout(UI.comboTimer);
+  UI.comboTimer = setTimeout(() => { UI.combo = 0; requestRender(); }, COMBO_WINDOW_MS);
+}
+
+/** Schaden am aktuellen Monster anwenden */
+function dealDamage(amount) {
+  const dealt = Math.min(S.hp, amount);
+  const hp = S.hp - amount;
+  setState({ ...S, totalDamage: S.totalDamage + dealt, hp: Math.max(0, hp) });
+  if (hp <= 0) killMonster();
+}
+
+/** Spieler tippt auf das Monster */
+function onTap(clientX, clientY) {
+  if (UI.dead || !UI.loaded) return;
+  Sound.unlock();
+  const now = Date.now();
+  addCombo(now);
+  S = track(S, "tap", now);
+
+  // Bossangriff durch schnelles Tippen unterbrechen
+  const boss = bossFor(S.stage);
+  if (boss && UI.bossAttack) {
+    UI.bossAttack.hits++;
+    if (UI.bossAttack.hits >= boss.interruptHits) {
+      UI.bossAttack = null;
+      showMessage("ANGRIFF UNTERBROCHEN!", 1200);
+    }
+  }
+
+  const b = bonuses(S);
+  const isCrit = Math.random() * 100 < Math.min(critChance(S.critLvl) + b.critAdd, 90);
+  const dmg = Math.max(1, Math.round(tapDamage(S.dmgLvl) * b.dmgMult * (isCrit ? critMult(S.critDmgLvl) + b.critDmgAdd : 1)));
+  Sound.play(isCrit ? "crit" : "hit", biomeFor(S.stage).tone);
+  if (isCrit) fx.criticalImpact();
+  fx.heroFire();
+
+  const rect = el.arena.getBoundingClientRect();
+  const x = clientX - rect.left, y = clientY - rect.top;
+  fx.shoot(x, y, "hero");
+
+  // Schaden auf die Projektile des Musters aufteilen
+  const weapon = weaponById(S.weapon), pat = SHOT_PATTERNS[weapon.pattern], n = pat.angles.length;
+  const gen = UI.generation;
+  const px = (x / rect.width) * 100, py = (y / rect.height) * 100;
+  pat.angles.forEach((angle, i) => {
+    const part = Math.floor(dmg / n) + (i < dmg % n ? 1 : 0);
+    if (part <= 0) return;
+    const hit = () => {
+      if (UI.dead || UI.generation !== gen) return;
+      fx.float(px + angle * 0.6, py + (weapon.pattern === "burst" ? i * 5 : 0), fmt(part), isCrit ? "crit" : "dmg");
+      fx.monsterHit();
+      dealDamage(part);
+    };
+    pat.delays[i] ? setTimeout(hit, pat.delays[i]) : hit();
+  });
+  requestRender();
+}
+
+/** Automatische Treffer (Auto-Klinge oder Pet) */
+function autoHit(amount, source) {
+  if (UI.dead || amount <= 0 || !UI.loaded) return;
+  const r = el.arena.getBoundingClientRect();
+  fx.shoot(r.width / 2 + (Math.random() - 0.5) * 40, r.height * (source === "pet" ? 0.5 : 0.48), source);
+  fx.float(source === "pet" ? 35 + Math.random() * 30 : 30 + Math.random() * 40,
+           source === "pet" ? 40 + Math.random() * 14 : 34 + Math.random() * 16, fmt(amount), "dmg");
+  fx.monsterHit();
+  dealDamage(amount);
+}
+
+function killMonster() {
+  if (UI.dead) return;
+  const boss = bossFor(S.stage);
+  const gold = Math.floor(monsterGold(S.stage, isElite(S.stage, S.kills)) * bonuses(S).goldMult);
+  UI.dead = true;
+  UI.generation++;
+  UI.bossAttack = null;
+  Sound.play(boss ? "boss" : "kill", biomeFor(S.stage).tone);
+
+  const loot = rollLoot(S, boss);
+  let next = {
+    ...S, hp: 0, gold: S.gold + gold,
+    totalKills: S.totalKills + 1,
+    bossesDefeated: S.bossesDefeated + (boss ? 1 : 0),
+    totalGoldEarned: S.totalGoldEarned + gold,
+  };
+  if (loot) {
+    const list = { weapon: "weapons", armor: "armors", pet: "pets" }[loot.kind];
+    next[list] = [...next[list], loot.id];
+    showBanner(el.lootBanner, `<div class="loot-banner stage-banner"><div class="pixel t10 gold">BEUTE!</div><div class="ink" style="margin-top:4px">${esc(loot.name)}</div></div>`, 2600);
+  }
+  setState(track(next, boss ? "boss" : "kill"));
+  for (let i = 0; i < 3; i++) fx.float(38 + Math.random() * 24, 46 + Math.random() * 10, `+${fmt(gold)}`, "coin");
+  fx.death(!!boss);
+
+  // Nach kurzer Pause: nächstes Monster bzw. nächste Stufe
+  const epoch = UI.epoch;
+  setTimeout(() => {
+    if (UI.epoch !== epoch) return;
+    const kills = S.kills + 1;
+    const levelUp = isBossStage(S.stage) || kills >= KILLS_PER_STAGE;
+    const stage = levelUp ? S.stage + 1 : S.stage;
+    const k = levelUp ? 0 : kills;
+    if (levelUp && biomeFor(stage).id !== biomeFor(S.stage).id) Sound.play("biome", biomeFor(stage).tone);
+    UI.dead = false;
+    setState({ ...S, stage, kills: k, hp: monsterHp(stage, isElite(stage, k)), maxStage: Math.max(S.maxStage, stage) });
+    if (levelUp) {
+      showBanner(el.stageBanner, `<div class="stage-banner center"><div class="pixel stage-big">STUFE ${stage}</div><div class="dim" style="margin-top:12px">Neue Monster warten!</div></div>`, 1600);
+      startBossFight();
+    }
+  }, 650);
+}
+
+/** Startet Zeitlimit und Angriffe, wenn die aktuelle Stufe ein Boss ist */
+function startBossFight() {
+  UI.bossTimers.forEach((t) => (clearTimeout(t), clearInterval(t)));
+  UI.bossTimers = [];
+  UI.bossAttack = null;
+  UI.bossTimedOut = false;
+  const boss = bossFor(S.stage);
+  if (!boss) return;
+
+  UI.bossEnd = Date.now() + BOSS_TIME_MS;
+  UI.bossLeft = BOSS_TIME_MS;
+
+  const telegraph = () => {
+    if (UI.dead || UI.bossTimedOut) return;
+    const id = ++UI.attackSeq;
+    UI.bossAttack = { id, hits: 0 };
+    requestRender();
+    // Wird der Angriff nicht rechtzeitig unterbrochen, kostet er Gold
+    UI.bossTimers.push(setTimeout(() => {
+      if (!UI.bossAttack || UI.bossAttack.id !== id) return;
+      UI.bossAttack = null;
+      const loss = bossPenalty(S.gold);
+      setState({ ...S, gold: Math.max(0, S.gold - loss) });
+      showMessage(`GETROFFEN · -${fmt(loss)} GOLD`, 1400);
+    }, boss.telegraphMs));
+  };
+  UI.bossTimers.push(setTimeout(telegraph, 2400));
+  UI.bossTimers.push(setInterval(telegraph, boss.attackEveryMs));
+
+  UI.bossTimers.push(setInterval(() => {
+    if (UI.dead) return;
+    UI.bossLeft = Math.max(0, UI.bossEnd - Date.now());
+    if (!UI.bossLeft) {
+      UI.bossTimers.forEach((t) => (clearTimeout(t), clearInterval(t)));
+      UI.bossTimers = [];
+      UI.dead = true;
+      UI.generation++;
+      UI.bossAttack = null;
+      UI.bossTimedOut = true;
+    }
+    requestRender();
+  }, 100));
+}
+
+/** Setzt Kampf-Zustand zurück (Import, Neustart, Prestige, Boss-Wiederholung) */
+function resetFight(next) {
+  UI.epoch++;
+  UI.generation++;
+  UI.dead = false;
+  UI.combo = 0;
+  UI.preview = null;
+  setState(next);
+  startBossFight();
+}
+
+/* ---------- Kauf & Ausrüstung ---------- */
+
+function buyUpgrade(kind, key) {
+  const cost = upgradeCost(kind, S[key]);
+  if (S.gold >= cost) setState({ ...S, gold: S.gold - cost, [key]: S[key] + 1 });
+}
+
+/** Besitzt du das Teil: anlegen (Pet erneut tippen = ablegen). Sonst kaufen + anlegen. */
+function gearClick(kind, id) {
+  const list = { weapon: [WEAPONS, "weapons"], armor: [ARMORS, "armors"], pet: [PETS, "pets"] }[kind];
+  const item = list[0].find((x) => x.id === id);
+  if (!item) return;
+  if (S[list[1]].includes(id)) {
+    setState({ ...S, [kind]: kind === "pet" && S.pet === id ? null : id });
+  } else if (item.cost !== null && S.gold >= item.cost) {
+    setState({ ...S, gold: S.gold - item.cost, [list[1]]: [...S[list[1]], id], [kind]: id });
+  }
+}
+
+function buySkin(id) {
+  const k = skinById(id);
+  if (!k || S.cosmetics.includes(id) || S[k.currency] < k.price) return;
+  UI.preview = null;
+  setState({ ...S, [k.currency]: S[k.currency] - k.price, cosmetics: [...S.cosmetics, id], [SKIN_SLOT[k.kind]]: id });
+}
+function equipSkin(kind, id) {
+  if (id !== "none" && (!S.cosmetics.includes(id) || skinById(id)?.kind !== kind)) return;
+  UI.preview = null;
+  setState({ ...S, [SKIN_SLOT[kind]]: id });
+}
+
+/* =========================================================
+   7. DARSTELLUNG
+   ========================================================= */
+
+const $ = (id) => document.getElementById(id);
+const el = {};
+const img = (name) => (window.ASSETS && window.ASSETS[name]) || "";
+
+const ICONS = {
+  volume: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.8"/></svg>',
+  mute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>',
+  settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.67 4.14a2.34 2.34 0 0 1 4.66 0 2.34 2.34 0 0 0 3.32 1.91 2.34 2.34 0 0 1 2.33 4.03 2.34 2.34 0 0 0 0 3.84 2.34 2.34 0 0 1-2.33 4.03 2.34 2.34 0 0 0-3.32 1.91 2.34 2.34 0 0 1-4.66 0 2.34 2.34 0 0 0-3.32-1.91 2.34 2.34 0 0 1-2.33-4.03 2.34 2.34 0 0 0 0-3.84 2.34 2.34 0 0 1 2.33-4.03 2.34 2.34 0 0 0 3.32-1.91"/><circle cx="12" cy="12" r="3"/></svg>',
+  gem: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 3 8 9l4 13 4-13-2.5-6"/><path d="M17 3a2 2 0 0 1 1.6.8l3 4a2 2 0 0 1 0 2.4l-8 11a2 2 0 0 1-3.2 0l-8-11a2 2 0 0 1 0-2.4l3-4A2 2 0 0 1 7 3z"/><path d="M2 9h20"/></svg>',
+  chest: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-9"/><path d="M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.66 1.66 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z"/><path d="M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13"/><path d="M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.64 1.64 0 0 0 1.63 0z"/></svg>',
+  gift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5"/><rect x="3" y="7" width="18" height="4" rx="1"/></svg>',
+  spin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>',
+  sparkles: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2.8a1 1 0 0 1 2 0l1 5.6a2 2 0 0 0 1.6 1.6l5.6 1a1 1 0 0 1 0 2l-5.6 1a2 2 0 0 0-1.6 1.6l-1 5.6a1 1 0 0 1-2 0l-1-5.6a2 2 0 0 0-1.6-1.6l-5.6-1a1 1 0 0 1 0-2l5.6-1a2 2 0 0 0 1.6-1.6z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg>',
+  trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14.66v1.63a2 2 0 0 1-.98 1.7A5 5 0 0 0 7 21.98"/><path d="M14 14.66v1.63a2 2 0 0 0 .98 1.7A5 5 0 0 1 17 21.98"/><path d="M18 9h1.5a1 1 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6 9H4.5a1 1 0 0 1 0-5H6"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+};
+
+/* ---------- Effekte (kurzlebige DOM-Elemente) ---------- */
+
+/** Fügt ein Element ein und entfernt es nach ms wieder */
+function spawn(parent, html, ms) {
+  const t = document.createElement("template");
+  t.innerHTML = html.trim();
+  const node = t.content.firstChild;
+  parent.appendChild(node);
+  setTimeout(() => node.remove(), ms);
+  return node;
+}
+function restartAnim(node, cls) {
+  node.classList.remove(cls);
+  void node.offsetWidth;
+  node.classList.add(cls);
+}
+
+const fx = {
+  float(x, y, text, kind) {
+    if (el.floats.childElementCount > 18) el.floats.firstElementChild.remove();
+    spawn(el.floats, `<div class="float ${kind}" style="left:${x}%;top:${y}%"><span>${esc(text)}</span></div>`, 1100);
+  },
+  heroFire() { restartAnim(el.heroBody, "fire"); },
+  monsterHit() { if (!UI.dead) restartAnim(el.monHit, "monster-hit"); },
+  criticalImpact() { spawn(el.sceneFx, `<div class="critical-impact"></div>`, 300); },
+
+  /** Schuss vom Helden (oder Pet) zum Zielpunkt im Kampfbereich */
+  shoot(tx, ty, source) {
+    const arena = el.arena.getBoundingClientRect();
+    const from = (source === "pet" ? el.petImg : el.heroImg).getBoundingClientRect();
+    if (!from.width) return;
+    const anchor = source === "pet" ? { x: 0.8, y: 0.5 } : { x: 1.01, y: 0.365 };  // Laufmündung
+    const sx = from.left + from.width * anchor.x - arena.left;
+    const sy = from.top + from.height * anchor.y - arena.top;
+    const dx = tx - sx, dy = ty - sy, dist = Math.hypot(dx, dy);
+    const baseAngle = (Math.atan2(dy, dx) * 180) / Math.PI;
+    const weapon = weaponById(S.weapon);
+    const patternName = source === "hero" ? weapon.pattern : "bolt";
+    const pat = SHOT_PATTERNS[patternName];
+    const color = source === "pet" ? petById(S.pet)?.shot ?? "c-accent" : weapon.shot;
+    if (el.shots.childElementCount > 30) el.shots.firstElementChild.remove();
+    pat.angles.forEach((a, i) => {
+      const inner = patternName === "beam"
+        ? `<span class="beam ${color}" style="width:${dist}px"></span>`
+        : `<span class="projectile ${patternName === "spread" ? "pellet" : patternName === "orb" ? "orb" : ""} ${color}" style="--dist:${dist}px;--delay:${pat.delays[i]}ms;--duration:${pat.ms}ms"></span>`;
+      spawn(el.shots,
+        `<div class="shot" style="left:${sx}px;top:${sy}px"><span class="muzzle"></span><span class="shot-rot" style="transform:rotate(${baseAngle + a}deg)">${inner}</span></div>`,
+        pat.ms + Math.max(...pat.delays) + 60);
+    });
+  },
+
+  death(isBoss) {
+    const n = isBoss ? 44 : 20, p = biomeFor(S.stage).particle;
+    let html = `<div>${isBoss ? '<span class="shockwave"></span>' : ""}`;
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * Math.PI * 2 + (i % 3) * 0.2;
+      const r = (isBoss ? 140 : 80) + ((i * 29) % (isBoss ? 120 : 60));
+      const size = (isBoss ? 7 : 5) + (i % 4) * 2;
+      const color = i % 3 === 0 ? "p-gold" : i % 3 === 1 ? `p-${p}` : "p-ember";
+      html += `<span class="death-particle ${color}" style="width:${size}px;height:${size}px;--dx:${Math.cos(ang) * r}px;--dy:${Math.sin(ang) * r}px;animation-delay:${(i % 5) * 15}ms"></span>`;
+    }
+    spawn(el.deathFx, html + "</div>", 900);
+    let gold = "<div>";
+    for (let i = 0, m = isBoss ? 24 : 12; i < m; i++) {
+      gold += `<span class="gold-piece" style="left:${35 + ((i * 17) % 35)}%;--dx:${(i % 2 ? 1 : -1) * (30 + i * 11)}px;--dy:${80 + i * 9}px;animation-delay:${(i % 5) * 30}ms"></span>`;
+    }
+    spawn(el.sceneFx, gold + "</div>", 900);
+  },
+};
+
+const bannerTimers = new Map();
+function showBanner(node, html, ms) {
+  node.innerHTML = html;
+  node.hidden = false;
+  clearTimeout(bannerTimers.get(node));
+  bannerTimers.set(node, setTimeout(() => (node.hidden = true), ms));
+}
+function showMessage(text, ms) {
+  showBanner(el.msgBanner, `<div class="msg-banner stage-banner pixel t10">${esc(text)}</div>`, ms);
+}
+
+/* ---------- DOM-Abgleich: aktualisiert nur, was sich geändert hat ---------- */
+
+function morph(from, to) {
+  const oldKids = [...from.childNodes], newKids = [...to.childNodes];
+  newKids.forEach((n, i) => {
+    const o = oldKids[i];
+    if (!o) return from.appendChild(n);
+    if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName || (o.nodeType === 1 && o.getAttribute("data-key") !== n.getAttribute("data-key"))) {
+      return from.replaceChild(n, o);
+    }
+    if (o.nodeType === 3) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }
+    if (o.nodeType !== 1) return;
+    for (const a of [...o.attributes]) if (!n.hasAttribute(a.name)) o.removeAttribute(a.name);
+    for (const a of [...n.attributes]) if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value);
+    if (o.tagName === "BUTTON") o.disabled = n.hasAttribute("disabled");
+    if (o.tagName !== "TEXTAREA") morph(o, n);   // Texteingabe nicht überschreiben
+  });
+  for (let i = newKids.length; i < oldKids.length; i++) oldKids[i].remove();
+}
+function patch(node, html) {
+  const t = document.createElement(node.tagName);
+  t.innerHTML = html;
+  morph(node, t);
+}
+
+let renderQueued = false;
+function requestRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => { renderQueued = false; render(); });
+}
+
+/* ---------- Szene ---------- */
+
+let lastBiome = null;
+function renderScene() {
+  const biome = biomeFor(S.stage);
+  const boss = bossFor(S.stage);
+  const elite = isElite(S.stage, S.kills);
+  const maxHp = monsterHp(S.stage, elite);
+  const monster = monsterFor(S.stage, S.kills);
+
+  // Skins (mit Vorschau)
+  const pv = UI.preview;
+  const heroSkin = pv?.kind === "hero" ? pv : skinById(S.heroSkin);
+  const weaponSkin = pv?.kind === "weapon" ? pv : skinById(S.weaponSkin);
+  const petSkin = pv?.kind === "pet" ? pv : skinById(S.petSkin);
+
+  el.goldText.textContent = fmt(S.gold);
+  el.gemText.textContent = fmt(S.gems);
+  el.stageText.textContent = String(S.stage).padStart(2, "0");
+  el.soundBtn.innerHTML = S.sound ? ICONS.volume : ICONS.mute;
+
+  if (lastBiome !== biome.id) {
+    lastBiome = biome.id;
+    el.sceneBg.style.filter = biome.sceneFilter;
+    el.grass.style.filter = biome.grassFilter;
+    const fall = biome.particle === "ember" || biome.particle === "spark" ? "rise" : "fall";
+    let html = "";
+    for (let i = 0; i < 18; i++) {
+      html += `<span class="biome-particle ${fall} p-${biome.particle} ${biome.particle === "leaf" ? "leaf" : ""}" style="left:${(i * 37) % 100}%;animation-delay:${(i * 0.73) % 6}s;animation-duration:${6 + ((i * 1.3) % 5)}s;opacity:${0.35 + ((i * 7) % 5) / 10}"></span>`;
+    }
+    el.particles.innerHTML = html;
+  }
+
+  setSrc(el.heroImg, img(armorById(S.armor).img));
+  el.heroImg.style.filter = heroSkin?.filter ?? "saturate(1.05) brightness(1.08)";
+  const w = weaponById(S.weapon);
+  setSrc(el.weaponImg, img("wpn-" + w.id));
+  el.weaponImg.classList.toggle("weapon-toned", !!weaponSkin?.tone);
+  el.weaponImg.style.setProperty("--tone", weaponSkin?.tone ?? WEAPON_TONE[w.id] ?? "var(--accent)");
+
+  const pet = petById(S.pet);
+  el.petWrap.hidden = !pet;
+  if (pet) { setSrc(el.petImg, img(pet.img)); el.petImg.style.filter = petSkin?.filter ?? ""; }
+
+  // Monster
+  el.bossTag.hidden = !boss;
+  el.monName.textContent = boss ? boss.name : monster.name;
+  el.monInfo.textContent = `${biome.name} · ${elite ? "ELITE" : boss ? boss.type : monster.type} · Lv. ${S.stage}`;
+  el.hpText.textContent = `${fmt(Math.max(0, S.hp))} / ${fmt(maxHp)}`;
+  el.hpBar.style.width = `${Math.max(0, Math.min(100, (S.hp / maxHp) * 100))}%`;
+  el.bossRow.hidden = !boss;
+  if (boss) el.bossTimer.textContent = `${Math.ceil(UI.bossLeft / 1000)}s`;
+  setSrc(el.monImg, img(boss ? boss.img : monster.img));
+  el.monImg.alt = el.monName.textContent;
+  el.monImg.classList.toggle("boss", !!boss);
+  el.monImg.classList.toggle("dead", UI.dead && !UI.bossTimedOut);
+  el.monIdle.classList.toggle("elite", elite);
+  el.monHit.style.filter = !boss && monster.recolor ? biome.monsterFilter : "";
+
+  // Combo-Anzeige
+  el.combo.hidden = UI.combo < 3;
+  if (UI.combo >= 3 && el.combo.dataset.c !== String(UI.combo)) {
+    el.combo.dataset.c = UI.combo;
+    const word = UI.combo >= 30 ? "LEGENDE!" : UI.combo >= 15 ? "UNAUFHALTSAM!" : UI.combo >= 8 ? "PERFEKT!" : "WEITER SO!";
+    el.combo.innerHTML = `<div class="pixel t12 gold" data-c="${UI.combo}">${UI.combo}× COMBO</div><div class="ink" style="font-size:16px">${word}</div>`;
+  }
+
+  // Bossangriff
+  const atk = boss && UI.bossAttack;
+  el.telegraph.hidden = !atk;
+  if (atk) {
+    const key = String(UI.bossAttack.id);
+    if (el.telegraph.dataset.id !== key) {
+      el.telegraph.dataset.id = key;
+      el.telegraph.innerHTML = `<div class="pixel t10 ink">${esc(boss.attack)}</div><div class="ink" style="font-size:16px;margin-top:4px">Schnell tippen: <span id="atkHits">0</span>/${boss.interruptHits}</div><div class="charge-track"><div class="charge" style="animation-duration:${boss.telegraphMs}ms"></div></div>`;
+    }
+    $("atkHits").textContent = UI.bossAttack.hits;
+  }
+  el.timeoutOverlay.hidden = !UI.bossTimedOut;
+}
+function setSrc(node, src) { if (node.getAttribute("src") !== src) node.src = src; }
+
+/* ---------- Panel ---------- */
+
+const TABS = [
+  ["up", "UPGRADES"], ["gear", "AUSRÜSTUNG"], ["pets", "PETS"],
+  ["achievements", "ERFOLGE"], ["shop", "SKINS"], ["leaderboard", "RANGLISTE"],
+  ["daily", "TÄGLICH"], ["chests", "TRUHEN"], ["prestige", "PRESTIGE"],
+];
+
+function renderPanel() {
+  const chests = engagement(S).chests;
+  const tabs = TABS.map(([id, label]) =>
+    `<button class="tab ${UI.tab === id ? "active" : ""}" data-action="tab" data-arg="${id}">${label}${id === "chests" ? ` (${chests})` : ""}</button>`).join("");
+  const body = (PANELS[UI.tab] || PANELS.up)();
+  const footer = `<div class="dim center">${bossFor(S.stage) ? "Bossbeute wartet" : `${S.kills}/${KILLS_PER_STAGE} Gegner besiegt`}</div>`;
+  patch(el.panel, `<nav class="tabs">${tabs}</nav><div class="col" data-key="tab-${UI.tab}">${body}</div>${footer}`);
+}
+
+/** Eine Zeile für Waffe, Rüstung oder Pet */
+function gearRow(kind, item, owned, equipped, iconHtml) {
+  const lootOnly = !owned && item.cost === null;
+  const usable = owned || (item.cost !== null && S.gold >= item.cost);
+  const right = equipped ? `<span class="accent">AKTIV</span>`
+    : owned ? `<span class="ink">Anlegen</span>`
+    : lootOnly ? `<span class="magic">Beute</span>`
+    : `<span class="gold">◆ ${fmt(item.cost)}</span>`;
+  return `<button class="item rb-${item.rarity} ${equipped ? "rr-" + item.rarity : ""}" data-action="gear" data-kind="${kind}" data-arg="${item.id}" ${lootOnly || !usable ? "disabled" : ""}>
+    <div class="icon-box">${iconHtml}</div>
+    <div class="grow">
+      <div class="row" style="gap:8px;flex-wrap:wrap"><span class="ink">${esc(item.name)}</span><span class="pixel t7 r-${item.rarity}">${RARITY[item.rarity].name}</span></div>
+      <div class="dim" style="font-size:16px;margin-top:4px">${esc(item.desc)}</div>
+    </div>
+    <div style="font-size:16px;flex-shrink:0;text-align:right">${right}</div>
+  </button>`;
+}
+const weaponIcon = (w, tone, cls = "wpn") =>
+  `<img class="${cls} weapon-sprite pixelated ${tone ? "weapon-toned" : ""}" style="--tone:${tone || "var(--accent)"}" src="${img("wpn-" + w.id)}" alt="${esc(w.name)}">`;
+
+const PANELS = {
+  up() {
+    const ups = UPGRADES.map((u) => {
+      const lvl = S[u.key], cost = upgradeCost(u.kind, lvl);
+      return `<button class="item upgrade" data-action="upgrade" data-kind="${u.kind}" data-arg="${u.key}" ${S.gold < cost ? "disabled" : ""}>
+        <div class="icon-box upg-icon ${u.iconClass}">${u.icon}</div>
+        <div class="grow"><div class="ink">${u.title}</div><div class="dim" style="margin-top:4px">${u.desc(lvl)}</div></div>
+        <div style="text-align:right;flex-shrink:0"><div class="gold">◆ ${fmt(cost)}</div><div class="dim" style="margin-top:4px">LV ${lvl}</div></div>
+      </button>`;
+    }).join("");
+    const autoCost = upgradeCost("auto", S.autoLvl);
+    return ups + `<button class="auto-btn" data-action="upgrade" data-kind="auto" data-arg="autoLvl" ${S.gold < autoCost ? "disabled" : ""}>
+      AUTO-KLINGE +3/s · ◆ ${fmt(autoCost)}
+      <span style="display:block;margin-top:4px;opacity:.6">LV ${S.autoLvl} · aktuell ${fmt(autoDps(S))}/s</span>
+    </button>`;
+  },
+
+  gear() {
+    const weapons = WEAPONS.map((w) => gearRow("weapon", w, S.weapons.includes(w.id), S.weapon === w.id, weaponIcon(w))).join("");
+    const armors = ARMORS.map((a) => gearRow("armor", a, S.armors.includes(a.id), S.armor === a.id,
+      `<img class="pixelated" src="${img(a.img)}" alt="">`)).join("");
+    return `<div class="pixel t10 dim">WAFFEN</div>${weapons}<div class="pixel t10 dim" style="margin-top:8px">RÜSTUNGEN</div>${armors}`;
+  },
+
+  pets() {
+    return `<div class="dim">Ein Begleiter kämpft an deiner Seite. Nochmal tippen legt ihn ab.</div>` +
+      PETS.map((p) => gearRow("pet", p, S.pets.includes(p.id), S.pet === p.id, `<img class="pixelated" src="${img(p.img)}" alt="">`)).join("");
+  },
+
+  achievements() {
+    const ready = ACHIEVEMENTS.reduce((n, a) => n + achReady(S, a), 0);
+    const rows = ACHIEVEMENTS.map((a) => {
+      const tier = achTier(S, a), done = tier >= a.tiers, goal = a.goal(Math.min(tier, a.tiers - 1));
+      const val = a.value(S), pct = done ? 100 : Math.min(100, (val / goal) * 100), r = achReady(S, a);
+      return `<div class="card ${r ? "hot" : ""}">
+        <div class="row">
+          <div class="icon-box gold" style="font-size:24px">${a.icon}</div>
+          <div class="grow">
+            <div class="row between pixel t8"><span class="ink">${a.name}</span><span class="dim">${tier}/${a.tiers}</span></div>
+            <div class="dim" style="font-size:16px;margin-top:4px">${done ? "Alle Stufen abgeschlossen!" : `${a.label(goal)} · ${fmt(Math.min(val, goal))}/${fmt(goal)}`}</div>
+          </div>
+          <div class="magic" style="font-size:16px">✧${tierGemReward(tier)}</div>
+        </div>
+        <div class="track" style="margin-top:8px"><div class="fill" style="width:${pct}%;background:var(--gold)"></div></div>
+      </div>`;
+    }).join("");
+    return `<div class="row between dim"><span>${achDone(S)} / ${ACHIEVEMENT_TOTAL} Erfolge</span>
+      <button class="btn sm pixel t8" data-action="claimAch" ${ready ? "" : "disabled"}>${ready ? `${ready} EINSAMMELN` : "NICHTS BEREIT"}</button></div>${rows}`;
+  },
+
+  shop() {
+    const kind = UI.skinTab, slot = S[SKIN_SLOT[kind]], pet = petById(S.pet), armor = armorById(S.armor);
+    const kinds = [["hero", "HELD"], ["weapon", "WAFFE"], ["pet", "PET"]].map(([k, l]) =>
+      `<button class="btn sm ${UI.skinTab === k ? "" : "secondary"} pixel t8" data-action="skinTab" data-arg="${k}">${l}</button>`).join("");
+    const rows = SKINS.filter((k) => k.kind === kind).map((k) => {
+      const owned = S.cosmetics.includes(k.id), active = slot === k.id, money = k.currency === "gold" ? S.gold : S.gems;
+      const icon = k.kind === "weapon" ? weaponIcon(weaponById(S.weapon), k.tone)
+        : `<img class="pixelated" src="${img(k.kind === "pet" ? pet?.img ?? armor.img : armor.img)}" style="filter:${k.filter}" alt="">`;
+      return `<div class="card row ${active ? "sel" : ""}">
+        <div class="icon-box">${icon}</div>
+        <div class="grow"><div class="ink">${esc(k.name)}</div><div class="dim" style="font-size:16px;margin-top:4px">${k.currency === "gold" ? `● ${fmt(k.price)} Gold` : `✧ ${k.price} Gems`}</div></div>
+        <div class="col" style="gap:4px">
+          <button class="btn sm secondary" data-action="preview" data-arg="${k.id}">${UI.preview?.id === k.id ? "Ende" : "Vorschau"}</button>
+          ${owned ? `<button class="btn sm" data-action="equipSkin" data-kind="${kind}" data-arg="${k.id}" ${active ? "disabled" : ""}>${active ? "Aktiv" : "Anlegen"}</button>`
+                  : `<button class="btn sm" data-action="buySkin" data-arg="${k.id}" ${money < k.price ? "disabled" : ""}>Kaufen</button>`}
+        </div>
+      </div>`;
+    }).join("");
+    return `<div class="grid3">${kinds}</div>
+      ${UI.preview ? `<div class="card sel accent center" style="font-size:16px">Vorschau: ${esc(UI.preview.name)} – siehe Kampfszene</div>` : ""}
+      <button class="item ${slot === "none" ? "rr-blue" : ""}" style="justify-content:space-between" data-action="equipSkin" data-kind="${kind}" data-arg="none">
+        <span class="ink">Standard</span><span class="accent">${slot === "none" ? "AKTIV" : "Anlegen"}</span>
+      </button>
+      ${rows}<div class="dim center" style="font-size:16px">Gems verdienst du mit Erfolgen und Tagesbelohnungen.</div>`;
+  },
+
+  leaderboard() {
+    const you = { name: "Du", stage: S.maxStage, dps: autoDps(S), you: true };
+    const list = [...LEADERBOARD, you].sort((a, b) => b.stage - a.stage || b.dps - a.dps);
+    return `<div class="dim" style="font-size:16px">Beispiel-Rangliste · Online-Anbindung folgt</div>` +
+      list.map((p, i) => `<div class="card row ${p.you ? "sel" : ""}" ${p.you ? 'style="background:#55caf426"' : ""}>
+        <span class="pixel t10 ${i < 3 ? "gold" : "dim"}" style="width:36px">#${i + 1}</span>
+        <span class="grow ink">${esc(p.name)}</span>
+        <span class="accent" style="font-size:16px">Stufe ${p.stage}</span>
+        <span class="dim" style="font-size:16px;width:64px;text-align:right">${fmt(p.dps)}/s</span>
+      </div>`).join("");
+  },
+
+  daily() {
+    const now = Date.now(), e = engagement(S, now), claimed = e.giftDay === e.day, idx = e.giftCount % 7;
+    const left = Math.ceil((Date.parse(`${e.day}T00:00:00Z`) + 864e5 - now) / 1000);
+    const days = DAILY_GIFTS.map((g, i) => `<div class="day ${i === idx && !claimed ? "today" : ""}">
+      <span style="font-size:12px">${i + 1}</span>${ICONS.gem}<span>${g}</span>${i === 6 ? ICONS.chest : ""}</div>`).join("");
+    const quests = DAILY_QUESTS.map((q) => {
+      const done = e.quests.includes(q.id), prog = Math.min(e[q.id], q.goal);
+      return `<div class="card">
+        <div class="row"><span class="grow ink">${q.name}</span>
+          <button class="btn sm secondary" data-action="quest" data-arg="${q.id}" ${done || prog < q.goal ? "disabled" : ""}>${done ? ICONS.check : `${ICONS.gem}${q.gems}`}</button></div>
+        <div class="track thin" style="margin-top:8px"><div class="fill" style="width:${(prog / q.goal) * 100}%;background:var(--hp)"></div></div>
+        <div class="dim" style="font-size:16px;margin-top:4px">${prog}/${q.goal}</div>
+      </div>`;
+    }).join("");
+    const spun = e.wheelDay === e.day, w = UI.wheel;
+    const angle = w ? w.turns * 360 + 330 - w.index * 60 : 0;
+    return `<div class="row between dim" style="font-size:16px"><span>TAGESBELOHNUNGEN</span><span>Neu in ${Math.floor(left / 3600)}h ${Math.floor((left % 3600) / 60)}m · UTC</span></div>
+      <div class="days">${days}</div>
+      <button class="btn" data-action="gift" ${claimed ? "disabled" : ""}>${ICONS.gift}${claimed ? "Heute eingesammelt" : "Tagesgeschenk abholen"}</button>
+      <div class="dim" style="font-size:16px">Tag 7: zusätzliche Truhe. Pausen kosten keine Belohnung.</div>
+      ${quests}
+      <div class="pixel t9 gold" style="margin-top:8px">GLÜCKSRAD</div>
+      <div class="wheel-box"><span class="wheel-pointer ink">▼</span><div class="wheel" style="transform:rotate(${angle}deg)">${ICONS.sparkles}</div></div>
+      <div class="grid2 dim" style="font-size:16px">${WHEEL.map((p, i) => `<span class="${w?.index === i && !UI.wheelSpinning ? "gold" : ""}">${i + 1}. ${p.label}</span>`).join("")}</div>
+      <div class="dim center" style="font-size:16px">Kostenlos · 1× täglich · je 1/6 Chance</div>
+      <button class="btn" data-action="spin" ${UI.wheelSpinning || spun ? "disabled" : ""}>${ICONS.spin}${UI.wheelSpinning ? "Dreht …" : spun ? "Morgen wieder verfügbar" : "Kostenlos drehen"}</button>
+      ${w && !UI.wheelSpinning ? `<div class="gold center" role="status">Gewonnen: ${WHEEL[w.index].label}</div>` : ""}
+      ${UI.dailyMsg ? `<div class="magic center" role="status">${UI.dailyMsg}</div>` : ""}`;
+  },
+
+  chests() {
+    const e = engagement(S);
+    return `<div class="row" style="padding:12px 0"><span class="gold svgbox" style="width:48px;height:48px">${ICONS.chest}</span>
+        <div><div class="pixel t10 ink">BEUTETRUHEN</div><div class="gold" style="margin-top:8px">${e.chests} verfügbar</div></div></div>
+      <button class="btn" data-action="openChest" ${e.chests ? "" : "disabled"}>${ICONS.chest}Truhe öffnen</button>
+      <div class="dim" style="font-size:16px">Eine Truhe pro ${MONSTERS_PER_CHEST} Monster und für jeden Boss.</div>
+      <div class="track"><div class="fill" style="width:${(e.chestProgress / MONSTERS_PER_CHEST) * 100}%;background:var(--gold)"></div></div>
+      <div class="gold" style="font-size:16px">${e.chestProgress}/${MONSTERS_PER_CHEST} bis zur nächsten Truhe</div>
+      <div class="pixel t9 dim" style="margin-top:8px">BEUTECHANCEN</div>
+      ${CHEST_ODDS.map((o) => `<div class="row between r-${o.rarity}"><span>${RARITY[o.rarity].label}</span><span>${o.chance}%</span></div>`).join("")}
+      <div class="dim" style="font-size:16px">Neue Ausrüstung der gezogenen Seltenheit. Ist sie komplett gesammelt, gibt es 5 / 15 / 40 / 100 Gems. Exklusive Bossbeute bleibt bei Bossen.</div>`;
+  },
+
+  prestige() {
+    const e = engagement(S), gain = prestigeGain(S);
+    return `<div class="gold svgbox" style="width:64px;height:64px;margin:12px auto">${ICONS.trophy}</div>
+      <div class="pixel t12 gold center">PRESTIGE</div>
+      <div class="ink center">${e.prestige} Sternenkerne</div>
+      <div class="accent center">Dauerhaft +${Math.round(e.prestige * PRESTIGE_BONUS * 100)}% Schaden & Gold</div>
+      <div class="dim">Aufstieg ab Stufe ${PRESTIGE_STAGES}. Je ${PRESTIGE_STAGES} aktuelle Stufen gibt es einen Sternenkern mit +20% Schaden und Gold.</div>
+      <div class="card ink">Bleibt erhalten: Ausrüstung, Pets, Skins, Gems, Erfolge, Truhen und Tagesbelohnungen.<br><span class="crit">Zurückgesetzt: Stufe, Gold und Upgrades. Du startest mit Blaster und Weste.</span></div>
+      <button class="btn" data-action="askPrestige" ${gain ? "" : "disabled"}>${ICONS.sparkles}${gain ? `Aufsteigen · +${gain} Sternenkerne` : `Erreiche Stufe ${PRESTIGE_STAGES}`}</button>`;
+  },
+
+  settings() {
+    return `<div class="pixel t9 dim">EINSTELLUNGEN</div>
+      <button class="btn secondary" data-action="toggleSound">Sound: ${S.sound ? "AN" : "AUS"}</button>
+      <div class="pixel t9 dim" style="margin-top:4px">SPIELSTAND</div>
+      <div class="dim" style="font-size:16px">Wird automatisch gespeichert. Exportiere den Code als Backup.</div>
+      <textarea id="saveCode" rows="4" placeholder="Spielstand-Code hier einfügen …"></textarea>
+      <div class="grid2"><button class="btn secondary" data-action="export">Exportieren</button><button class="btn secondary" data-action="import">Importieren</button></div>
+      <button class="btn danger" data-action="reset">Neu starten</button>
+      ${UI.settingsMsg ? `<div class="accent center" style="font-size:16px">${esc(UI.settingsMsg)}</div>` : ""}`;
+  },
+};
+
+/* ---------- Dialoge ---------- */
+
+function renderModal() {
+  const m = UI.modal;
+  el.modal.hidden = !m;
+  if (!m) { el.modal.innerHTML = ""; el.modal.dataset.type = ""; return; }
+  let html = "";
+  if (m.type === "welcome") {
+    html = `<h2 class="pixel gold" style="font-size:14px">WILLKOMMEN ZURÜCK!</h2>
+      <p class="dim">${fmtDuration(m.seconds)}</p><p class="gold">+${fmt(m.gold)} Gold</p><p class="dim">${fmt(m.kills)} Monster besiegt</p>
+      <button class="btn" data-action="closeModal">Weiterkämpfen</button>`;
+  } else if (m.type === "chest") {
+    const r = m.reward;
+    let pic = `<span>${ICONS.gem}</span>`;
+    if (r.kind === "weapon") pic = weaponIcon(weaponById(r.id), null, "wpn");
+    else if (r.kind === "armor") pic = `<img class="pixelated" src="${img(armorById(r.id).img)}" alt="">`;
+    else if (r.kind === "pet") pic = `<img class="pixelated" src="${img(petById(r.id).img)}" alt="">`;
+    html = `<div class="pixel t12 gold">TRUHE GEÖFFNET!</div><div class="dim" style="font-size:18px">Deine Beute wurde eingesammelt.</div>
+      <div class="loot-reveal"><div class="loot-glow">${pic}</div><div class="pixel t11 r-${r.rarity}" style="line-height:2">${esc(r.name)}</div></div>
+      <button class="btn" data-action="closeModal">Weiter</button>`;
+  } else if (m.type === "prestige") {
+    html = `<div class="pixel t12 gold">AUFSTIEG BESTÄTIGEN</div>
+      <div class="dim" style="font-size:18px">Stufe, Gold und Upgrades werden zurückgesetzt. Deine Sammlung bleibt erhalten. Du bekommst ${prestigeGain(S)} Sternenkerne.</div>
+      <button class="btn" data-action="doPrestige">Jetzt aufsteigen</button>
+      <button class="btn secondary" data-action="closeModal">Abbrechen</button>`;
+  }
+  if (el.modal.dataset.type !== m.type + (m.key || "")) {
+    el.modal.dataset.type = m.type + (m.key || "");
+    el.modal.innerHTML = `<div class="dialog" role="dialog" aria-modal="true">${html}</div>`;
+  }
+}
+
+function render() {
+  renderScene();
+  renderPanel();
+  renderModal();
+}
+
+/* ---------- Bedienung ---------- */
+
+const ACTIONS = {
+  tab(id) {
+    UI.tab = UI.tab === id && id === "settings" ? "up" : id;
+    UI.preview = null;
+    UI.settingsMsg = "";
+  },
+  toggleSound() { Sound.unlock(); setState({ ...S, sound: !S.sound }); Sound.setEnabled(S.sound); },
+  upgrade(key, btn) { buyUpgrade(btn.dataset.kind, key); },
+  gear(id, btn) { gearClick(btn.dataset.kind, id); },
+  claimAch() { setState(claimAchievements(S)); },
+  skinTab(k) { UI.skinTab = k; UI.preview = null; },
+  preview(id) { UI.preview = UI.preview?.id === id ? null : skinById(id); },
+  buySkin(id) { buySkin(id); },
+  equipSkin(id, btn) { equipSkin(btn.dataset.kind, id); },
+  gift() {
+    const e = engagement(S), idx = e.giftCount % 7;
+    if (e.giftDay === e.day) return;
+    setState(claimDailyGift(S));
+    UI.dailyMsg = `+${DAILY_GIFTS[idx]} Gems${idx === 6 ? " · +1 Truhe" : ""}`;
+  },
+  quest(id) {
+    const before = S;
+    setState(claimQuest(S, id));
+    if (S !== before) UI.dailyMsg = `+${DAILY_QUESTS.find((q) => q.id === id).gems} Gems`;
+  },
+  spin() {
+    const e = engagement(S);
+    if (UI.wheelSpinning || e.wheelDay === e.day) return;
+    const index = Math.floor(Math.random() * WHEEL.length);
+    setState(spinWheel(S, index));
+    UI.wheel = { index, turns: (UI.wheel?.turns ?? 0) + 5 };
+    UI.wheelSpinning = true;
+    setTimeout(() => { UI.wheelSpinning = false; requestRender(); }, 2200);
+  },
+  openChest() {
+    const r = openChest(S);
+    if (!r.reward) return;
+    setState(r.save);
+    UI.modal = { type: "chest", reward: r.reward, key: Date.now() };
+  },
+  askPrestige() { if (prestigeGain(S)) UI.modal = { type: "prestige" }; },
+  doPrestige() {
+    const next = ascend(S);
+    UI.modal = null;
+    if (next !== S) { resetFight(next); Sound.play("biome", biomeFor(1).tone); }
+  },
+  closeModal() { UI.modal = null; },
+  retryBoss() { resetFight({ ...S, hp: monsterHp(S.stage) }); },
+  export() {
+    const code = exportCode(S), box = $("saveCode");
+    if (box) box.value = code;
+    UI.settingsMsg = "Code erstellt";
+    navigator.clipboard?.writeText(code).then(() => { UI.settingsMsg = "Code kopiert!"; requestRender(); }, () => {});
+  },
+  import() {
+    const box = $("saveCode");
+    if (!box || !box.value.trim()) { UI.settingsMsg = "Bitte zuerst einen Code einfügen"; return; }
+    try { resetFight(importCode(box.value)); UI.settingsMsg = "Spielstand geladen!"; box.value = ""; }
+    catch { UI.settingsMsg = "Ungültiger Spielstand-Code"; }
+  },
+  reset() {
+    if (!confirm("Wirklich alles zurücksetzen?")) return;
+    UI.modal = null;
+    resetFight(newGame());
+    UI.settingsMsg = "Neues Spiel gestartet";
+  },
+};
+
+function bindEvents() {
+  document.addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-action]");
+    if (!btn || btn.disabled) return;
+    const fn = ACTIONS[btn.dataset.action];
+    if (!fn) return;
+    fn(btn.dataset.arg, btn);
+    requestRender();
+  });
+  el.arena.addEventListener("pointerdown", (ev) => { ev.preventDefault(); onTap(ev.clientX, ev.clientY); });
+  el.arena.addEventListener("keydown", (ev) => {
+    if (ev.key !== " " && ev.key !== "Enter") return;
+    ev.preventDefault();
+    const r = el.arena.getBoundingClientRect();
+    onTap(r.left + r.width / 2, r.top + r.height / 2);
+  });
+  // Beim Verlassen sofort speichern
+  window.addEventListener("pagehide", saveGame);
+  document.addEventListener("visibilitychange", () => document.hidden && saveGame());
+}
+
+/* =========================================================
+   8. START
+   ========================================================= */
+
+/** Eingebettete Bilder einmal in Blob-URLs umwandeln (kurze URLs → schnelleres Zeichnen) */
+function prepareImages() {
+  for (const [key, uri] of Object.entries(window.ASSETS || {})) {
+    if (!uri.startsWith("data:image")) continue;
+    const [head, b64] = uri.split(",");
+    const bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    window.ASSETS[key] = URL.createObjectURL(new Blob([bytes], { type: head.slice(5, head.indexOf(";")) }));
+  }
+}
+
+function loadFonts() {
+  const fonts = [["Press Start 2P", "font-pixel"], ["VT323", "font-body"]];
+  for (const [family, key] of fonts) {
+    if (!img(key)) continue;
+    const f = new FontFace(family, `url(${img(key)})`);
+    f.load().then((loaded) => { document.fonts.add(loaded); requestRender(); }).catch(() => {});
+  }
+}
+
+function init() {
+  for (const id of ["goldText", "gemText", "stageText", "soundBtn", "settingsBtn", "sceneBg", "particles", "sceneFx", "combo",
+    "heroBody", "heroImg", "weaponImg", "petWrap", "petImg", "grass", "bossTag", "monName", "monInfo", "hpText", "bossRow",
+    "bossTimer", "hpBar", "arena", "shots", "floats", "deathFx", "monIdle", "monHit", "monImg", "telegraph", "msgBanner",
+    "lootBanner", "stageBanner", "timeoutOverlay", "panel", "modal"]) el[id] = $(id);
+
+  prepareImages();
+  loadFonts();
+  el.sceneBg.style.backgroundImage = `url(${img("bg")})`;
+  el.grass.style.backgroundImage = `url(${img("grass")})`;
+  el.settingsBtn.innerHTML = ICONS.settings;
+
+  // Spielstand laden + Offline-Belohnung
+  try {
+    const saved = loadGame();
+    if (saved) {
+      const off = offlineEarnings(saved, Date.now());
+      S = off ? { ...saved, gold: saved.gold + off.gold, totalKills: saved.totalKills + off.kills, totalGoldEarned: saved.totalGoldEarned + off.gold } : saved;
+      if (off && off.gold > 0) UI.modal = { type: "welcome", ...off };
+    }
+  } catch {}
+  UI.loaded = true;
+  Sound.muted = !S.sound;
+
+  bindEvents();
+  startBossFight();
+
+  // Auto-Klinge: jede Sekunde
+  setInterval(() => autoHit(autoDps(S), "hero"), 1000);
+  // Pet: jede Sekunde
+  setInterval(() => autoHit(petDamage(S), "pet"), PET_INTERVAL_MS);
+  // Sicherheits-Speichern + Countdown im Tages-Tab
+  setInterval(() => { saveGame(); }, 15000);
+  setInterval(() => { if (UI.tab === "daily") requestRender(); }, 1000);
+
+  saveGame();
+  render();
+}
+
+document.addEventListener("DOMContentLoaded", init);
