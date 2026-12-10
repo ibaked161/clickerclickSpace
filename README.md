@@ -6,7 +6,13 @@ Tippe dich durch Wellen süßer Pixel-Monster, sammle Gold und werde mit jedem U
 
 **[ibaked161.github.io/clickerclickSpace](https://ibaked161.github.io/clickerclickSpace/)**
 
-Läuft komplett im Browser, auch offline und am Handy. Du kannst auch einfach `index.html` herunterladen und öffnen. Der Spielstand wird automatisch im Browser gespeichert und lässt sich unter ⚙ Einstellungen als Code exportieren und importieren.
+Läuft komplett im Browser und am Handy. Du kannst auch einfach `index.html` herunterladen und öffnen.
+
+### Spielstand
+
+- Wird automatisch auf deinem Gerät gespeichert (alle paar Sekunden und beim Schließen)
+- **Tipp fürs iPhone:** Öffne den Link in Safari und füge ihn über Teilen → „Zum Home-Bildschirm“ hinzu. Dann startet das Spiel wie eine App, und der Spielstand wird nicht automatisch gelöscht.
+- Unter ⚙ Einstellungen kannst du ein **Backup als Datei** speichern und laden oder den Spielstand per Code auf ein anderes Gerät übertragen
 
 ## Features
 
@@ -27,6 +33,7 @@ Läuft komplett im Browser, auch offline und am Handy. Du kannst auch einfach `i
 | `src/index.html` | HTML-Gerüst |
 | `assets/images/` | Sprites als WebP |
 | `assets/fonts/` | Pixel-Schriften (Press Start 2P, VT323) |
+| `manifest.webmanifest`, `icon-*.png` | App-Symbol und Einstellungen für den Home-Bildschirm |
 | `build.py` | Fügt alles zu `index.html` zusammen |
 
 ## Ändern & bauen

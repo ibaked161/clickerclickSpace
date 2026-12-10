@@ -298,7 +298,33 @@ function loadGame() {
   return raw ? sanitize(JSON.parse(raw)) : null;
 }
 function saveGame() {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ ...S, lastOnline: Date.now() })); } catch {}
+  if (!UI.loaded) return;   // nie einen leeren Stand über einen echten speichern
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...S, lastOnline: Date.now() }));
+    UI.lastSave = Date.now();
+  } catch {}
+}
+
+/** Bittet den Browser, den Speicher nicht automatisch zu löschen (klappt v. a. als Home-Bildschirm-App) */
+async function requestPersistentStorage() {
+  try {
+    if (!navigator.storage?.persist) return;
+    UI.storagePersisted = (await navigator.storage.persisted()) || (await navigator.storage.persist());
+    requestRender();
+  } catch {}
+}
+
+/** Spielstand als Textdatei herunterladen */
+function downloadBackup() {
+  saveGame();
+  const blob = new Blob([exportCode(S)], { type: "text/plain" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `pixel-slay-backup-${new Date().toISOString().slice(0, 10)}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 let saveTimer = 0;
 function scheduleSave() {
@@ -536,6 +562,8 @@ const UI = {                // alles, was nicht gespeichert wird
   bossEnd: 0, bossLeft: BOSS_TIME_MS,
   bossTimers: [],
   attackSeq: 0,
+  lastSave: 0,
+  storagePersisted: false,
   modal: null,              // { type: "welcome" | "chest" | "prestige", ... }
   wheel: null,              // { index, turns }
   wheelSpinning: false,
@@ -1151,7 +1179,12 @@ const PANELS = {
     return `<div class="pixel t9 dim">EINSTELLUNGEN</div>
       <button class="btn secondary" data-action="toggleSound">Sound: ${S.sound ? "AN" : "AUS"}</button>
       <div class="pixel t9 dim" style="margin-top:4px">SPIELSTAND</div>
-      <div class="dim" style="font-size:16px">Wird automatisch gespeichert. Exportiere den Code als Backup.</div>
+      <div class="dim" style="font-size:16px">Wird automatisch auf diesem Gerät gespeichert${UI.lastSave ? ` · zuletzt ${new Date(UI.lastSave).toLocaleTimeString("de-DE")}` : ""}.</div>
+      ${UI.storagePersisted ? `<div class="hpc" style="font-size:16px">✓ Dauerhafter Speicher aktiv</div>`
+        : `<div class="card gold" style="font-size:16px">Tipp: Füge das Spiel zum Home-Bildschirm hinzu (Safari: Teilen → „Zum Home-Bildschirm“). Dann löscht der Browser den Spielstand nicht, wenn du länger nicht spielst.</div>`}
+      <div class="grid2"><button class="btn secondary" data-action="downloadBackup">Backup speichern</button><button class="btn secondary" data-action="pickBackup">Backup laden</button></div>
+      <input id="backupFile" type="file" accept=".txt,.json,text/plain,application/json" hidden>
+      <div class="dim" style="font-size:16px;margin-top:4px">Oder per Code (z. B. um den Spielstand auf ein anderes Gerät zu übertragen):</div>
       <textarea id="saveCode" rows="4" placeholder="Spielstand-Code hier einfügen …"></textarea>
       <div class="grid2"><button class="btn secondary" data-action="export">Exportieren</button><button class="btn secondary" data-action="import">Importieren</button></div>
       <button class="btn danger" data-action="reset">Neu starten</button>
@@ -1253,6 +1286,8 @@ const ACTIONS = {
     UI.settingsMsg = "Code erstellt";
     navigator.clipboard?.writeText(code).then(() => { UI.settingsMsg = "Code kopiert!"; requestRender(); }, () => {});
   },
+  downloadBackup() { downloadBackup(); UI.settingsMsg = "Backup-Datei gespeichert"; },
+  pickBackup() { $("backupFile")?.click(); },
   import() {
     const box = $("saveCode");
     if (!box || !box.value.trim()) { UI.settingsMsg = "Bitte zuerst einen Code einfügen"; return; }
@@ -1284,6 +1319,15 @@ function bindEvents() {
     onTap(r.left + r.width / 2, r.top + r.height / 2);
   });
   // Beim Verlassen sofort speichern
+  document.addEventListener("change", async (ev) => {
+    if (ev.target.id !== "backupFile" || !ev.target.files[0]) return;
+    try {
+      resetFight(importCode(await ev.target.files[0].text()));
+      UI.settingsMsg = "Backup geladen!";
+    } catch { UI.settingsMsg = "Diese Datei ist kein gültiges Backup"; }
+    ev.target.value = "";
+    requestRender();
+  });
   window.addEventListener("pagehide", saveGame);
   document.addEventListener("visibilitychange", () => document.hidden && saveGame());
 }
@@ -1344,7 +1388,8 @@ function init() {
   // Pet: jede Sekunde
   setInterval(() => autoHit(petDamage(S), "pet"), PET_INTERVAL_MS);
   // Sicherheits-Speichern + Countdown im Tages-Tab
-  setInterval(() => { saveGame(); }, 15000);
+  setInterval(() => { saveGame(); }, 5000);
+  requestPersistentStorage();
   setInterval(() => { if (UI.tab === "daily") requestRender(); }, 1000);
 
   saveGame();
