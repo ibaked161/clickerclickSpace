@@ -482,17 +482,22 @@ const armorById = (id) => ARMORS.find((a) => a.id === id) ?? ARMORS[0];
 const petById = (id) => PETS.find((p) => p.id === id) ?? null;
 const skinById = (id) => SKINS.find((k) => k.id === id) ?? null;
 
-/** Gesamtboni aus Waffe, Rüstung, Pet und Prestige */
+/** Die ausgerüsteten Pets (0, 1 oder 2) – Platz 1 = s.pet, Platz 2 = s.pet2 */
+const equippedPets = (s) => [s.pet, s.pet2].map(petById).filter(Boolean);
+
+/** Gesamtboni aus Waffe, Rüstung, beiden Pets und Prestige */
 function bonuses(s) {
-  const w = weaponById(s.weapon), a = armorById(s.armor), p = petById(s.pet), pm = prestigeMult(s);
+  const w = weaponById(s.weapon), a = armorById(s.armor), pets = equippedPets(s), pm = prestigeMult(s);
+  const prod = (key) => pets.reduce((m, p) => m * (p[key] ?? 1), 1);
+  const sum = (key) => pets.reduce((n, p) => n + (p[key] ?? 0), 0);
   return {
-    dmgMult: w.dmgMult * (a.dmgMult ?? 1) * (p?.dmgMult ?? 1) * pm,
-    goldMult: (a.goldMult ?? 1) * (p?.goldMult ?? 1) * (w.goldMult ?? 1) * pm,
-    critAdd: (p?.critAdd ?? 0) + (w.critAdd ?? 0) + (a.critAdd ?? 0),
-    critDmgAdd: (a.critDmgAdd ?? 0) + (w.critDmgAdd ?? 0) + (p?.critDmgAdd ?? 0),
+    dmgMult: w.dmgMult * (a.dmgMult ?? 1) * prod("dmgMult") * pm,
+    goldMult: (a.goldMult ?? 1) * prod("goldMult") * (w.goldMult ?? 1) * pm,
+    critAdd: sum("critAdd") + (w.critAdd ?? 0) + (a.critAdd ?? 0),
+    critDmgAdd: (a.critDmgAdd ?? 0) + (w.critDmgAdd ?? 0) + sum("critDmgAdd"),
   };
 }
-const petDamage = (s, p = petById(s.pet)) =>
+const petDamage = (s, p) =>
   p ? Math.max(1, Math.round(tapDamage(s.dmgLvl) * bonuses(s).dmgMult * p.attackShare)) : 0;
 
 /** Zahlen kurz schreiben: 1.2K, 35M … */
@@ -517,7 +522,7 @@ function newGame() {
     gems: 0, lastOnline: 0, achievementTiers: {}, cosmetics: [],
     heroSkin: "none", weaponSkin: "none", petSkin: "none", sound: true,
     weapons: ["blaster"], armors: ["vest"], pets: [],
-    weapon: "blaster", armor: "vest", pet: null,
+    weapon: "blaster", armor: "vest", pet: null, pet2: null,
   };
 }
 
@@ -534,6 +539,8 @@ function sanitize(raw) {
   if (!s.weapons.includes(s.weapon)) s.weapon = s.weapons[0];
   if (!s.armors.includes(s.armor)) s.armor = s.armors[0];
   if (s.pet && !s.pets.includes(s.pet)) s.pet = null;
+  if (!s.pet2 || !s.pets.includes(s.pet2) || s.pet2 === s.pet) s.pet2 = null;
+  if (!s.pet && s.pet2) { s.pet = s.pet2; s.pet2 = null; }
   s.kills = Math.max(0, Math.min(KILLS_PER_STAGE - 1, Math.floor(Number(s.kills)) || 0));
   s.cosmetics = Array.isArray(s.cosmetics) ? s.cosmetics.filter((c) => typeof c === "string") : [];
   s.achievementTiers = s.achievementTiers && typeof s.achievementTiers === "object" ? s.achievementTiers : {};
@@ -602,7 +609,7 @@ function offlineEarnings(s, now) {
   if (!s.lastOnline) return null;
   const seconds = Math.min(MAX_OFFLINE_S, Math.floor((now - s.lastOnline) / 1000));
   if (seconds < 60) return null;
-  const dps = autoDps(s) + (petById(s.pet) ? tapDamage(s.dmgLvl) * bonuses(s).dmgMult * petById(s.pet).attackShare : 0);
+  const dps = autoDps(s) + equippedPets(s).reduce((n, p) => n + tapDamage(s.dmgLvl) * bonuses(s).dmgMult * p.attackShare, 0);
   const kills = Math.floor((dps * seconds) / monsterHp(s.stage));
   return { seconds, kills, gold: Math.floor(kills * monsterGold(s.stage) * bonuses(s).goldMult) };
 }
@@ -706,7 +713,7 @@ function ascend(s) {
   return {
     ...s, gold: 0, stage: 1, kills: 0, hp: monsterHp(1),
     dmgLvl: 0, critLvl: 0, critDmgLvl: 0, autoLvl: 0,
-    weapon: "blaster", armor: "vest", pet: null,
+    weapon: "blaster", armor: "vest", pet: null, pet2: null,
     lastOnline: Date.now(), engagement: e,
   };
 }
@@ -898,9 +905,10 @@ function onTap(clientX, clientY) {
 function autoHit(amount, source) {
   if (UI.dead || amount <= 0 || !UI.loaded) return;
   const r = el.arena.getBoundingClientRect();
-  fx.shoot(r.width / 2 + (Math.random() - 0.5) * 40, r.height * (source === "pet" ? 0.5 : 0.48), source);
-  fx.float(source === "pet" ? 35 + Math.random() * 30 : 30 + Math.random() * 40,
-           source === "pet" ? 40 + Math.random() * 14 : 34 + Math.random() * 16, fmt(amount), "dmg");
+  const pet = source !== "hero";
+  fx.shoot(r.width / 2 + (Math.random() - 0.5) * 40, r.height * (pet ? 0.5 : 0.48), source);
+  fx.float(pet ? 35 + Math.random() * 30 : 30 + Math.random() * 40,
+           pet ? 40 + Math.random() * 14 : 34 + Math.random() * 16, fmt(amount), "dmg");
   fx.monsterHit();
   dealDamage(amount);
 }
@@ -1013,15 +1021,24 @@ function buyUpgrade(kind, key) {
   if (S.gold >= cost) setState({ ...S, gold: S.gold - cost, [key]: S[key] + 1 });
 }
 
-/** Besitzt du das Teil: anlegen (Pet erneut tippen = ablegen). Sonst kaufen + anlegen. */
+/** Pet an-/ablegen: aktives Pet antippen = ablegen; sonst freier Platz, bei vollen Plätzen wird Platz 2 ersetzt */
+function togglePet(s, id) {
+  if (s.pet === id) return { ...s, pet: s.pet2, pet2: null };
+  if (s.pet2 === id) return { ...s, pet2: null };
+  if (!s.pet) return { ...s, pet: id };
+  return { ...s, pet2: id };
+}
+
+/** Besitzt du das Teil: anlegen. Sonst kaufen + anlegen. */
 function gearClick(kind, id) {
   const list = { weapon: [WEAPONS, "weapons"], armor: [ARMORS, "armors"], pet: [PETS, "pets"] }[kind];
   const item = list[0].find((x) => x.id === id);
   if (!item) return;
+  const equip = (s) => (kind === "pet" ? togglePet(s, id) : { ...s, [kind]: id });
   if (S[list[1]].includes(id)) {
-    setState({ ...S, [kind]: kind === "pet" && S.pet === id ? null : id });
+    setState(equip(S));
   } else if (item.cost !== null && S.gold >= item.cost) {
-    setState({ ...S, gold: S.gold - item.cost, [list[1]]: [...S[list[1]], id], [kind]: id });
+    setState(equip({ ...S, gold: S.gold - item.cost, [list[1]]: [...S[list[1]], id] }));
   }
 }
 
@@ -1087,9 +1104,9 @@ const fx = {
   /** Schuss vom Helden (oder Pet) zum Zielpunkt im Kampfbereich */
   shoot(tx, ty, source) {
     const arena = el.arena.getBoundingClientRect();
-    const from = (source === "pet" ? el.petImg : el.heroImg).getBoundingClientRect();
+    const from = (source === "pet" ? el.petImg : source === "pet2" ? el.pet2Img : el.heroImg).getBoundingClientRect();
     if (!from.width) return;
-    const anchor = source === "pet" ? { x: 0.8, y: 0.5 } : { x: 1.01, y: 0.365 };  // Laufmündung
+    const anchor = source === "hero" ? { x: 1.01, y: 0.365 } : { x: 0.8, y: 0.5 };  // Laufmündung
     const sx = from.left + from.width * anchor.x - arena.left;
     const sy = from.top + from.height * anchor.y - arena.top;
     const dx = tx - sx, dy = ty - sy, dist = Math.hypot(dx, dy);
@@ -1097,7 +1114,7 @@ const fx = {
     const weapon = weaponById(S.weapon);
     const patternName = source === "hero" ? weapon.pattern : "bolt";
     const pat = SHOT_PATTERNS[patternName];
-    const color = source === "pet" ? petById(S.pet)?.shot ?? "c-accent" : weapon.shot;
+    const color = source === "hero" ? weapon.shot : petById(source === "pet" ? S.pet : S.pet2)?.shot ?? "c-accent";
     if (el.shots.childElementCount > 30) el.shots.firstElementChild.remove();
     pat.angles.forEach((a, i) => {
       const inner = patternName === "beam"
@@ -1211,12 +1228,13 @@ function renderScene() {
   el.weaponImg.classList.toggle("weapon-toned", !!weaponSkin?.tone);
   el.weaponImg.style.setProperty("--tone", weaponSkin?.tone ?? WEAPON_TONE[w.id] ?? "var(--accent)");
 
-  const pet = petById(S.pet);
-  el.petWrap.hidden = !pet;
-  if (pet) {
-    setSrc(el.petImg, img(pet.img));
-    el.petImg.style.filter = petSkin?.filter ?? "";
-    el.petImg.classList.toggle("flip", !!pet.facesLeft);
+  for (const [wrap, image, id] of [[el.petWrap, el.petImg, S.pet], [el.pet2Wrap, el.pet2Img, S.pet2]]) {
+    const pet = petById(id);
+    wrap.hidden = !pet;
+    if (!pet) continue;
+    setSrc(image, img(pet.img));
+    image.style.filter = petSkin?.filter ?? "";
+    image.classList.toggle("flip", !!pet.facesLeft);
   }
 
   // Monster
@@ -1275,10 +1293,10 @@ function renderPanel() {
 }
 
 /** Eine Zeile für Waffe, Rüstung oder Pet */
-function gearRow(kind, item, owned, equipped, iconHtml) {
+function gearRow(kind, item, owned, equipped, iconHtml, activeLabel = null) {
   const lootOnly = !owned && item.cost === null;
   const usable = owned || (item.cost !== null && S.gold >= item.cost);
-  const right = equipped ? `<span class="accent">AKTIV</span>`
+  const right = equipped ? `<span class="accent">${activeLabel ?? "AKTIV"}</span>`
     : owned ? `<span class="ink">Anlegen</span>`
     : lootOnly ? `<span class="magic">Beute</span>`
     : `<span class="gold">◆ ${fmt(item.cost)}</span>`;
@@ -1325,9 +1343,10 @@ const PANELS = {
   },
 
   pets() {
-    return `<div class="dim">Ein Begleiter kämpft an deiner Seite. Nochmal tippen legt ihn ab. · ${S.pets.length}/${PETS.length}</div>` +
+    return `<div class="dim">Bis zu 2 Begleiter kämpfen an deiner Seite. Aktives Pet antippen legt es ab. Sind beide Plätze belegt, ersetzt ein neues Pet das zweite. · ${S.pets.length}/${PETS.length}</div>` +
       [...PETS].sort((a, b) => (a.cost === null) - (b.cost === null) || (a.cost ?? 0) - (b.cost ?? 0))
-      .map((p) => gearRow("pet", p, S.pets.includes(p.id), S.pet === p.id, `<img class="pixelated" src="${img(p.img)}" alt="">`)).join("");
+      .map((p) => gearRow("pet", p, S.pets.includes(p.id), S.pet === p.id || S.pet2 === p.id, `<img class="pixelated" src="${img(p.img)}" alt="">`,
+        S.pet === p.id ? "AKTIV 1" : S.pet2 === p.id ? "AKTIV 2" : null)).join("");
   },
 
   achievements() {
@@ -1634,7 +1653,7 @@ function loadFonts() {
 
 function init() {
   for (const id of ["goldText", "gemText", "stageText", "soundBtn", "settingsBtn", "sceneBg", "particles", "sceneFx", "combo",
-    "heroBody", "heroImg", "weaponImg", "petWrap", "petImg", "grass", "bossTag", "monName", "monInfo", "hpText", "bossRow",
+    "heroBody", "heroImg", "weaponImg", "petWrap", "petImg", "pet2Wrap", "pet2Img", "grass", "bossTag", "monName", "monInfo", "hpText", "bossRow",
     "bossTimer", "hpBar", "arena", "shots", "floats", "deathFx", "monIdle", "monHit", "monImg", "telegraph", "msgBanner",
     "lootBanner", "stageBanner", "timeoutOverlay", "panel", "modal"]) el[id] = $(id);
 
@@ -1662,7 +1681,9 @@ function init() {
   // Auto-Klinge: jede Sekunde
   setInterval(() => autoHit(autoDps(S), "hero"), 1000);
   // Pet: jede Sekunde
-  setInterval(() => autoHit(petDamage(S), "pet"), PET_INTERVAL_MS);
+  setInterval(() => autoHit(petDamage(S, petById(S.pet)), "pet"), PET_INTERVAL_MS);
+  // Zweites Pet leicht versetzt, damit nicht beide gleichzeitig schießen
+  setTimeout(() => setInterval(() => autoHit(petDamage(S, petById(S.pet2)), "pet2"), PET_INTERVAL_MS), PET_INTERVAL_MS / 2);
   // Sicherheits-Speichern + Countdown im Tages-Tab
   setInterval(() => { saveGame(); }, 5000);
   requestPersistentStorage();
