@@ -18,7 +18,7 @@ Läuft komplett im Browser und am Handy. Du kannst auch einfach `index.html` her
 
 - **Kampf:** Tippen, kritische Treffer, Combos, Elite-Gegner und 8 Bosse mit Zeitlimit und Angriffen, die du durch schnelles Tippen unterbrichst
 - **4 Welten:** Smaragd-Dschungel, Frostgipfel, Glutwüste und Leere-Nebel mit eigenen Gegnern
-- **Ausrüstung:** 36 Waffen mit Schussmustern und Effekten (Schaden, Krit-Chance, Krit-Schaden, Gold), 8 Rüstungen, die das Aussehen des Helden ändern, und 29 Pets mit eigenen Effekten
+- **Ausrüstung:** 36 Waffen mit Schussmustern und Effekten (Schaden, Krit-Chance, Krit-Schaden, Gold), 50 Rüstungen, die das Aussehen des Helden ändern, und 29 Pets mit eigenen Effekten
 - **Fortschritt:** Upgrades, Auto-Klinge, Offline-Gold, Erfolge und Prestige mit Sternenkernen
 - **Täglich:** Tagesgeschenke, Quests, Glücksrad und Beutetruhen
 - **Skins** für Held, Waffe und Pet

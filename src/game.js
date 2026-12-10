@@ -115,7 +115,62 @@ const ARMORS = [
   { id: "shadow",  name: "Schatten-Assassine", desc: "+90% Gold · +2.5× Krit · +40% Schaden",  cost: 300000, goldMult: 1.9,  critDmgAdd: 2.5,  dmgMult: 1.4,  rarity: "red",    img: "armor-shadow" },
   { id: "paladin", name: "Sonnen-Paladin",     desc: "+150% Gold · +2.5× Krit · +90% Schaden", cost: 900000, goldMult: 2.5,  critDmgAdd: 2.5,  dmgMult: 1.9,  rarity: "red",    img: "armor-paladin" },
   { id: "ember",   name: "Glutkronen-Panzer",  desc: "+120% Gold · +2× Krit · +75% Schaden",   cost: null,   goldMult: 2.2,  critDmgAdd: 2,    dmgMult: 1.75, rarity: "orange", img: "armor-ember", bossId: "dragon-queen" },
+
+  // ---- Rüstungs-Erweiterung: Effekte = goldMult, dmgMult, critAdd (%), critDmgAdd (×) ----
+  { id: "abenteurer", name: "Abenteurer-Mantel", cost: 300, goldMult: 1.1, rarity: "green", img: "armor-abenteurer" },
+  { id: "waldlaeufer", name: "Waldläufer-Kluft", cost: 600, goldMult: 1.1, critAdd: 2, rarity: "green", img: "armor-waldlaeufer" },
+  { id: "bernstein", name: "Bernstein-Rüstung", cost: 1500, goldMult: 1.15, critDmgAdd: 0.25, rarity: "green", img: "armor-bernstein" },
+  { id: "bronzeritter", name: "Bronze-Ritter", cost: 2500, dmgMult: 1.05, goldMult: 1.1, rarity: "green", img: "armor-bronzeritter" },
+  { id: "smaragd", name: "Smaragd-Kämpfer", cost: 3500, goldMult: 1.2, critAdd: 2, rarity: "green", img: "armor-smaragd" },
+  { id: "stahlritter", name: "Stahl-Ritter", cost: 5000, dmgMult: 1.1, goldMult: 1.15, rarity: "blue", img: "armor-stahlritter" },
+  { id: "visierritter", name: "Visier-Ritter", cost: 7000, critAdd: 4, goldMult: 1.2, rarity: "blue", img: "armor-visierritter" },
+  { id: "amethyst", name: "Amethyst-Ritter", cost: 12000, goldMult: 1.35, critDmgAdd: 0.75, dmgMult: 1.05, rarity: "blue", img: "armor-amethyst" },
+  { id: "sandstein", name: "Sandstein-Ritter", cost: 15000, goldMult: 1.45, rarity: "blue", img: "armor-sandstein" },
+  { id: "moorwaechter", name: "Moorwächter", cost: 18000, goldMult: 1.4, dmgMult: 1.1, rarity: "blue", img: "armor-moorwaechter" },
+  { id: "nomade", name: "Wüsten-Nomade", cost: 22000, goldMult: 1.5, critAdd: 3, rarity: "blue", img: "armor-nomade" },
+  { id: "saphir", name: "Saphir-Panzer", cost: 25000, critAdd: 5, critDmgAdd: 0.75, rarity: "blue", img: "armor-saphir" },
+  { id: "giftanzug", name: "Gift-Schutzanzug", cost: 30000, goldMult: 1.55, dmgMult: 1.05, rarity: "blue", img: "armor-giftanzug" },
+  { id: "taucher", name: "Tiefsee-Taucher", cost: 40000, goldMult: 1.6, rarity: "blue", img: "armor-taucher" },
+  { id: "druide", name: "Druiden-Gewand", cost: 45000, goldMult: 1.7, critAdd: 4, rarity: "blue", img: "armor-druide" },
+  { id: "koenigsgarde", name: "Königsgarde", cost: 60000, dmgMult: 1.2, goldMult: 1.5, critDmgAdd: 1, rarity: "red", img: "armor-koenigsgarde" },
+  { id: "nachtsicht", name: "Nachtsicht-Agent", cost: 80000, critAdd: 8, critDmgAdd: 1, rarity: "red", img: "armor-nachtsicht" },
+  { id: "grabwaechter", name: "Grabwächter", cost: 120000, critAdd: 6, goldMult: 1.6, rarity: "red", img: "armor-grabwaechter" },
+  { id: "wikinger", name: "Wikinger-Jarl", cost: 120000, dmgMult: 1.3, critDmgAdd: 1, rarity: "red", img: "armor-wikinger" },
+  { id: "knochenlord", name: "Knochen-Lord", cost: 140000, critDmgAdd: 1.75, dmgMult: 1.25, rarity: "red", img: "armor-knochenlord" },
+  { id: "dampfmech", name: "Dampf-Mech", cost: 180000, dmgMult: 1.35, goldMult: 1.4, rarity: "red", img: "armor-dampfmech" },
+  { id: "plasmaritter", name: "Plasma-Ritter", cost: 200000, critAdd: 8, dmgMult: 1.3, critDmgAdd: 1.25, rarity: "red", img: "armor-plasmaritter" },
+  { id: "walkuere", name: "Gold-Walküre", cost: 250000, goldMult: 1.9, dmgMult: 1.3, critDmgAdd: 1.5, rarity: "red", img: "armor-walkuere" },
+  { id: "sturmruestung", name: "Sturm-Rüstung", cost: 350000, critAdd: 10, critDmgAdd: 1.75, dmgMult: 1.35, rarity: "red", img: "armor-sturmruestung" },
+  { id: "frostritter", name: "Frost-Ritter", cost: 400000, goldMult: 1.8, critDmgAdd: 2, dmgMult: 1.4, rarity: "red", img: "armor-frostritter" },
+  { id: "schattenmoench", name: "Schattenmönch", cost: 450000, critAdd: 12, critDmgAdd: 2, dmgMult: 1.4, rarity: "red", img: "armor-schattenmoench" },
+  { id: "gletscherpaladin", name: "Gletscher-Paladin", cost: 550000, goldMult: 1.9, critDmgAdd: 2, dmgMult: 1.5, rarity: "red", img: "armor-gletscherpaladin" },
+  { id: "spartaner", name: "Spartaner", cost: 650000, dmgMult: 1.6, critDmgAdd: 2, goldMult: 1.6, rarity: "red", img: "armor-spartaner" },
+  { id: "finsterritter", name: "Finsterer Ritter", cost: 750000, dmgMult: 1.6, critAdd: 8, critDmgAdd: 2, rarity: "red", img: "armor-finsterritter" },
+  { id: "elfenbein", name: "Elfenbein-Ritter", cost: 800000, goldMult: 2.2, dmgMult: 1.55, critDmgAdd: 2, rarity: "red", img: "armor-elfenbein" },
+  { id: "jaegerpanzer", name: "Jäger-Panzer", cost: 900000, critAdd: 12, dmgMult: 1.6, goldMult: 1.7, rarity: "red", img: "armor-jaegerpanzer" },
+  { id: "samurai", name: "Lila Samurai", cost: 1000000, dmgMult: 1.7, critAdd: 10, critDmgAdd: 2.25, rarity: "red", img: "armor-samurai" },
+  { id: "eisandroid", name: "Eis-Android", cost: 1100000, dmgMult: 1.75, critAdd: 8, goldMult: 1.9, rarity: "red", img: "armor-eisandroid" },
+  { id: "daemonenritter", name: "Dämonen-Ritter", cost: 1300000, dmgMult: 1.85, critDmgAdd: 2.5, goldMult: 2, rarity: "red", img: "armor-daemonenritter" },
+  { id: "himmelswaechter", name: "Himmels-Wächter", cost: 1500000, goldMult: 2.6, critDmgAdd: 2.75, dmgMult: 2, rarity: "red", img: "armor-himmelswaechter" },
+  { id: "neonninja", name: "Neon-Ninja", cost: 1600000, critAdd: 15, critDmgAdd: 2.5, dmgMult: 1.8, rarity: "red", img: "armor-neonninja" },
+  { id: "goldmech", name: "Gold-Mech", cost: 2000000, goldMult: 2.5, dmgMult: 1.9, critDmgAdd: 2.5, rarity: "red", img: "armor-goldmech" },
+  { id: "arktismech", name: "Arktis-Mech", cost: 2500000, dmgMult: 2, critAdd: 10, critDmgAdd: 2.75, goldMult: 2.3, rarity: "red", img: "armor-arktismech" },
+  { id: "leerefuerst", name: "Leere-Fürst", cost: null, dmgMult: 2, critAdd: 10, critDmgAdd: 3, goldMult: 2, rarity: "orange", img: "armor-leerefuerst" },
+  { id: "shogun", name: "Schatten-Shogun", cost: null, dmgMult: 2.1, critAdd: 12, critDmgAdd: 3, goldMult: 1.8, rarity: "orange", img: "armor-shogun" },
+  { id: "sonnenkoenig", name: "Sonnenkönig", cost: null, goldMult: 3, dmgMult: 1.8, critDmgAdd: 2.5, rarity: "orange", img: "armor-sonnenkoenig" },
+  { id: "weltraumpilot", name: "Weltraum-Pilot", cost: null, dmgMult: 2.3, critAdd: 10, critDmgAdd: 3, goldMult: 2.2, rarity: "orange", img: "armor-weltraumpilot" },
 ];
+/** Beschreibung aus den Werten erzeugen */
+function armorDesc(a) {
+  const parts = [];
+  if (a.goldMult && a.goldMult !== 1) parts.push(`+${Math.round((a.goldMult - 1) * 100)}% Gold`);
+  if (a.dmgMult && a.dmgMult !== 1) parts.push(`+${Math.round((a.dmgMult - 1) * 100)}% Schaden`);
+  if (a.critAdd) parts.push(`+${a.critAdd}% Krit-Chance`);
+  if (a.critDmgAdd) parts.push(`+${a.critDmgAdd}× Krit-Schaden`);
+  if (a.cost === null && !a.bossId) parts.push("seltene Truhenbeute");
+  return parts.join(" · ");
+}
+ARMORS.forEach((a) => { if (!a.desc) a.desc = armorDesc(a); });
 
 // attackShare = Anteil deines Tippschadens, den das Pet pro Sekunde macht
 // Pet-Bilder sollen nach rechts (zum Gegner) schauen; facesLeft = Bild schaut nach links und wird gespiegelt
@@ -322,10 +377,10 @@ const skinById = (id) => SKINS.find((k) => k.id === id) ?? null;
 function bonuses(s) {
   const w = weaponById(s.weapon), a = armorById(s.armor), p = petById(s.pet), pm = prestigeMult(s);
   return {
-    dmgMult: w.dmgMult * a.dmgMult * (p?.dmgMult ?? 1) * pm,
-    goldMult: a.goldMult * (p?.goldMult ?? 1) * (w.goldMult ?? 1) * pm,
-    critAdd: (p?.critAdd ?? 0) + (w.critAdd ?? 0),
-    critDmgAdd: a.critDmgAdd + (w.critDmgAdd ?? 0) + (p?.critDmgAdd ?? 0),
+    dmgMult: w.dmgMult * (a.dmgMult ?? 1) * (p?.dmgMult ?? 1) * pm,
+    goldMult: (a.goldMult ?? 1) * (p?.goldMult ?? 1) * (w.goldMult ?? 1) * pm,
+    critAdd: (p?.critAdd ?? 0) + (w.critAdd ?? 0) + (a.critAdd ?? 0),
+    critDmgAdd: (a.critDmgAdd ?? 0) + (w.critDmgAdd ?? 0) + (p?.critDmgAdd ?? 0),
   };
 }
 const petDamage = (s, p = petById(s.pet)) =>
