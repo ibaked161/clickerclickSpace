@@ -1328,6 +1328,13 @@ function bindEvents() {
     ev.target.value = "";
     requestRender();
   });
+  // Kein Zoomen (Zwei-Finger-Geste in Safari) und kein Menü bei langem Drücken
+  for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
+    document.addEventListener(type, (ev) => ev.preventDefault(), { passive: false });
+  }
+  document.addEventListener("touchmove", (ev) => { if (ev.touches.length > 1) ev.preventDefault(); }, { passive: false });
+  document.addEventListener("contextmenu", (ev) => { if (ev.target.tagName !== "TEXTAREA") ev.preventDefault(); });
+  document.addEventListener("dragstart", (ev) => ev.preventDefault());
   window.addEventListener("pagehide", saveGame);
   document.addEventListener("visibilitychange", () => document.hidden && saveGame());
 }

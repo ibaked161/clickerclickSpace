@@ -3,7 +3,7 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#090f1c" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -39,7 +39,13 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { background: var(--void); color: var(--ink); }
+html, body {
+  background: var(--void); color: var(--ink);
+  touch-action: pan-y;                 /* nur scrollen – kein Zoomen, kein Doppeltipp-Zoom */
+  -webkit-text-size-adjust: 100%;
+  -webkit-touch-callout: none;         /* kein Bild-/Link-Menü bei langem Drücken */
+  -webkit-user-select: none; user-select: none;
+}
 body {
   font-family: var(--body);
   font-size: 24px;
@@ -47,7 +53,8 @@ body {
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
 }
-img { display: block; user-select: none; -webkit-user-drag: none; }
+img { display: block; user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; pointer-events: none; }
+textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: 0.45; }
 [hidden] { display: none !important; }
@@ -1856,6 +1863,13 @@ function bindEvents() {
     ev.target.value = "";
     requestRender();
   });
+  // Kein Zoomen (Zwei-Finger-Geste in Safari) und kein Menü bei langem Drücken
+  for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
+    document.addEventListener(type, (ev) => ev.preventDefault(), { passive: false });
+  }
+  document.addEventListener("touchmove", (ev) => { if (ev.touches.length > 1) ev.preventDefault(); }, { passive: false });
+  document.addEventListener("contextmenu", (ev) => { if (ev.target.tagName !== "TEXTAREA") ev.preventDefault(); });
+  document.addEventListener("dragstart", (ev) => ev.preventDefault());
   window.addEventListener("pagehide", saveGame);
   document.addEventListener("visibilitychange", () => document.hidden && saveGame());
 }
