@@ -90,7 +90,7 @@ const WEAPONS = [
 
 const PATTERN_LABEL = { bolt: "Einzelschuss", burst: "3er-Salve", spread: "5 Schrotkugeln", beam: "Strahl", orb: "Energiekugel" };
 const BOSS_NAMES = { "slime-titan": "Moos-Titan", "storm-ghost": "Sturm-Phantom", "dragon-queen": "Glut-Königin",
-  "xeno-hunter": "Xeno-Jäger", "spore-colossus": "Sporen-Koloss", "magma-golem": "Magma-Golem", "rust-colossus": "Rost-Koloss" };
+  "xeno-hunter": "Xeno-Jäger", "spore-colossus": "Sporen-Koloss", "magma-golem": "Magma-Golem", "rust-colossus": "Rost-Koloss", "drill-worm": "Bohr-Wurm" };
 /** Beschreibung aus den Werten erzeugen, z. B. "Strahl · ×4 Schaden · +8% Krit" */
 function weaponDesc(w) {
   const parts = [PATTERN_LABEL[w.pattern], `×${w.dmgMult} Schaden`];
@@ -124,7 +124,46 @@ const PETS = [
   { id: "blob",   name: "Glubschi",          desc: "Greift an (50%) · +8% Krit-Chance",         cost: 3500,  attackShare: 0.5, goldMult: 1,   critAdd: 8,  dmgMult: 1,    rarity: "blue",  img: "pet-blob",   shot: "c-magic" },
   { id: "dragon", name: "Funki der Drache",  desc: "Greift an (100%) · +20% Schaden",           cost: 40000, attackShare: 1,   goldMult: 1,   critAdd: 0,  dmgMult: 1.2,  rarity: "red",   img: "pet-dragon", shot: "c-crit" },
   { id: "spark",  name: "Volt das Phantom",  desc: "Greift an (140%) · +15% Krit · +25% Schaden", cost: null, attackShare: 1.4, goldMult: 1,  critAdd: 15, dmgMult: 1.25, rarity: "red",   img: "boss-storm", shot: "c-accent", bossId: "storm-ghost", facesLeft: true },
+
+  // ---- Pet-Erweiterung (Beschreibung wird aus den Werten erzeugt) ----
+  { id: "sproessling",      name: "Sprössling",       cost: 600,     attackShare: 0.35, goldMult: 1.15,               rarity: "green",  img: "pet-sproessling",      shot: "c-hp" },
+  { id: "pilzschnecke",     name: "Pilzschnecke",     cost: 900,     attackShare: 0.3,  goldMult: 1.25,               rarity: "green",  img: "pet-pilzschnecke",     shot: "c-gold" },
+  { id: "chamaeleo",        name: "Chamäleo",         cost: 1500,    attackShare: 0.4,  critAdd: 4,                   rarity: "green",  img: "pet-chamaeleo",        shot: "c-hp" },
+  { id: "qualli",           name: "Qualli",           cost: 2200,    attackShare: 0.45, critDmgAdd: 0.3,              rarity: "green",  img: "pet-qualli",           shot: "c-accent" },
+  { id: "fluegelfrettchen", name: "Flügelfrettchen",  cost: 2800,    attackShare: 0.5,  goldMult: 1.2,                rarity: "green",  img: "pet-fluegelfrettchen", shot: "c-ink" },
+  { id: "schildi",          name: "Bronze-Schildi",   cost: 6000,    attackShare: 0.55, dmgMult: 1.1,                 rarity: "blue",   img: "pet-schildi",          shot: "c-gold" },
+  { id: "kupferkaefer",     name: "Kupferkäfer",      cost: 9000,    attackShare: 0.6,  critAdd: 5,                   rarity: "blue",   img: "pet-kupferkaefer",     shot: "c-gold" },
+  { id: "ratterbot",        name: "Ratterbot",        cost: 14000,   attackShare: 0.7,  dmgMult: 1.1, critAdd: 3,     rarity: "blue",   img: "pet-ratterbot",        shot: "c-gold" },
+  { id: "herbsthirsch",     name: "Herbsthirsch",     cost: 20000,   attackShare: 0.75, goldMult: 1.3,                rarity: "blue",   img: "pet-herbsthirsch",     shot: "c-crit" },
+  { id: "sternfuchs",       name: "Sternfuchs",       cost: 28000,   attackShare: 0.8,  critAdd: 8,                   rarity: "blue",   img: "pet-sternfuchs",       shot: "c-magic" },
+  { id: "kieselgolem",      name: "Kiesel-Golem",     cost: 36000,   attackShare: 0.9,  dmgMult: 1.15,                rarity: "blue",   img: "pet-kieselgolem",      shot: "c-gold" },
+  { id: "wirbelwind",       name: "Wirbelwind",       cost: 50000,   attackShare: 0.9,  critAdd: 6, critDmgAdd: 0.5,  rarity: "blue",   img: "pet-wirbelwind",       shot: "c-ink" },
+  { id: "augensonde",       name: "Augen-Sonde",      cost: 80000,   attackShare: 1.1,  critAdd: 10,                  rarity: "red",    img: "pet-augensonde",       shot: "c-crit" },
+  { id: "taucherbot",       name: "Taucher-Bot",      cost: 120000,  attackShare: 1.2,  goldMult: 1.4,                rarity: "red",    img: "pet-taucherbot",       shot: "c-accent" },
+  { id: "teufelchen",       name: "Teufelchen",       cost: 160000,  attackShare: 1.2,  critDmgAdd: 1,                rarity: "red",    img: "pet-teufelchen",       shot: "c-crit" },
+  { id: "donnerwolke",      name: "Donnerwölkchen",   cost: 220000,  attackShare: 1.3,  dmgMult: 1.1, critAdd: 8,     rarity: "red",    img: "pet-donnerwolke",      shot: "c-gold" },
+  { id: "stachelanky",      name: "Stachel-Anky",     cost: 300000,  attackShare: 1.4,  dmgMult: 1.25,                rarity: "red",    img: "pet-stachelanky",      shot: "c-ink" },
+  { id: "laternenspinne",   name: "Laternenspinne",   cost: 420000,  attackShare: 1.4,  goldMult: 1.6,                rarity: "red",    img: "pet-laternenspinne",   shot: "c-gold" },
+  { id: "glutschwinge",     name: "Glutschwinge",     cost: 600000,  attackShare: 1.6,  dmgMult: 1.2, critDmgAdd: 0.5, rarity: "red",   img: "pet-glutschwinge",     shot: "c-crit" },
+  { id: "nebelflamme",      name: "Nebelflämmchen",   cost: 850000,  attackShare: 1.6,  critAdd: 12,                  rarity: "red",    img: "pet-nebelflamme",      shot: "c-magic" },
+  { id: "lavamolch",        name: "Lava-Molch",       cost: 1200000, attackShare: 1.8,  dmgMult: 1.3,                 rarity: "red",    img: "pet-lavamolch",        shot: "c-crit" },
+  { id: "runenorbit",       name: "Runen-Orbit",      cost: null,    attackShare: 1.8,  goldMult: 2,                  rarity: "orange", img: "pet-runenorbit",       shot: "c-accent" },
+  { id: "nachtschleim",     name: "Nachtschleim",     cost: null,    attackShare: 2,    critAdd: 15,                  rarity: "orange", img: "pet-nachtschleim",     shot: "c-magic" },
+  { id: "phoenixkueken",    name: "Phönixküken",      cost: null,    attackShare: 2.2,  dmgMult: 1.3, critDmgAdd: 1,  rarity: "orange", img: "pet-phoenixkueken",    shot: "c-crit" },
+  { id: "kerberos",         name: "Kerberos",         cost: null,    attackShare: 2.5,  dmgMult: 1.35,                rarity: "orange", img: "pet-kerberos",         shot: "c-crit", bossId: "drill-worm" },
 ];
+/** Beschreibung aus den Werten erzeugen, z. B. "Greift an (80%) · +8% Krit-Chance" */
+function petDesc(p) {
+  const parts = [`Greift an (${Math.round(p.attackShare * 100)}%)`];
+  if (p.dmgMult && p.dmgMult !== 1) parts.push(`+${Math.round((p.dmgMult - 1) * 100)}% Schaden`);
+  if (p.critAdd) parts.push(`+${p.critAdd}% Krit-Chance`);
+  if (p.critDmgAdd) parts.push(`+${p.critDmgAdd}× Krit-Schaden`);
+  if (p.goldMult && p.goldMult !== 1) parts.push(`+${Math.round((p.goldMult - 1) * 100)}% Gold`);
+  if (p.bossId) parts.push(`Beute: ${BOSS_NAMES[p.bossId]}`);
+  else if (p.cost === null) parts.push("seltene Truhenbeute");
+  return parts.join(" · ");
+}
+PETS.forEach((p) => { if (!p.desc) p.desc = petDesc(p); });
 
 // Normale Gegner. Ohne "name" werden Bild + Name je Welt umgefärbt (monsterNames der Welt).
 const MONSTERS = {
@@ -152,7 +191,7 @@ const BOSSES = [
   { id: "xeno-hunter", name: "XENO-JÄGER",    type: "Leereboss",     img: "boss-xeno",  attack: "SÄURE-SPRUNG",  attackEveryMs: 5800, telegraphMs: 2000, interruptHits: 12, reward: { kind: "weapon", id: "xenoschlund" } },
   // Zweite Runde (Stufe 25–40), danach geht es wieder von vorne los
   { id: "spore-colossus", name: "SPOREN-KOLOSS", type: "Dschungelboss", img: "boss-sporen",  attack: "SPOREN-WOLKE",  attackEveryMs: 5600, telegraphMs: 2000, interruptHits: 13, reward: { kind: "weapon", id: "bluetenranke" } },
-  { id: "drill-worm",     name: "BOHR-WURM",     type: "Maschinenboss", img: "boss-bohrwurm", attack: "TUNNEL-BOHRER", attackEveryMs: 5400, telegraphMs: 1950, interruptHits: 14, reward: { kind: "gems", amount: 40 } },
+  { id: "drill-worm",     name: "BOHR-WURM",     type: "Maschinenboss", img: "boss-bohrwurm", attack: "TUNNEL-BOHRER", attackEveryMs: 5400, telegraphMs: 1950, interruptHits: 14, reward: { kind: "pet", id: "kerberos" } },
   { id: "magma-golem",    name: "MAGMA-GOLEM",   type: "Glutboss",      img: "boss-magma",   attack: "LAVA-FAUST",    attackEveryMs: 5200, telegraphMs: 1900, interruptHits: 15, reward: { kind: "weapon", id: "lavawerfer" } },
   { id: "rust-colossus",  name: "ROST-KOLOSS",   type: "Schrottboss",   img: "boss-rost",    attack: "GREIF-ZANGE",   attackEveryMs: 5000, telegraphMs: 1850, interruptHits: 16, reward: { kind: "weapon", id: "dampfkanone" } },
 ];
@@ -286,7 +325,7 @@ function bonuses(s) {
     dmgMult: w.dmgMult * a.dmgMult * (p?.dmgMult ?? 1) * pm,
     goldMult: a.goldMult * (p?.goldMult ?? 1) * (w.goldMult ?? 1) * pm,
     critAdd: (p?.critAdd ?? 0) + (w.critAdd ?? 0),
-    critDmgAdd: a.critDmgAdd + (w.critDmgAdd ?? 0),
+    critDmgAdd: a.critDmgAdd + (w.critDmgAdd ?? 0) + (p?.critDmgAdd ?? 0),
   };
 }
 const petDamage = (s, p = petById(s.pet)) =>
@@ -1122,8 +1161,9 @@ const PANELS = {
   },
 
   pets() {
-    return `<div class="dim">Ein Begleiter kämpft an deiner Seite. Nochmal tippen legt ihn ab.</div>` +
-      PETS.map((p) => gearRow("pet", p, S.pets.includes(p.id), S.pet === p.id, `<img class="pixelated" src="${img(p.img)}" alt="">`)).join("");
+    return `<div class="dim">Ein Begleiter kämpft an deiner Seite. Nochmal tippen legt ihn ab. · ${S.pets.length}/${PETS.length}</div>` +
+      [...PETS].sort((a, b) => (a.cost === null) - (b.cost === null) || (a.cost ?? 0) - (b.cost ?? 0))
+      .map((p) => gearRow("pet", p, S.pets.includes(p.id), S.pet === p.id, `<img class="pixelated" src="${img(p.img)}" alt="">`)).join("");
   },
 
   achievements() {
