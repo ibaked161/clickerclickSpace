@@ -59,7 +59,49 @@ const WEAPONS = [
   { id: "phoenix", name: "Phönix-Kanone",       desc: "Feuerkugel · ×9 Schaden · seltene Beute", cost: null, dmgMult: 9, rarity: "orange", pattern: "orb",    shot: "c-gold" },
   { id: "void",    name: "Leere-Zerstörer",     desc: "×7 Schaden · seltene Beute",            cost: null,  dmgMult: 7,   rarity: "orange", pattern: "orb",    shot: "c-magic" },
   { id: "vine",    name: "Titanen-Ranke",       desc: "×3.2 Schaden · Bossbeute",              cost: null,  dmgMult: 3.2, rarity: "blue",   pattern: "burst",  shot: "c-hp", bossId: "slime-titan" },
+
+  // ---- Waffen-Erweiterung: Effekte = critAdd (Krit-Chance in %), critDmgAdd (+× Krit-Schaden), goldMult (Gold-Faktor) ----
+  { id: "spaeher",        name: "Späher-Pistole",         cost: 200,     dmgMult: 1.3, critAdd: 3,                   rarity: "green",  pattern: "bolt",   shot: "c-hp" },
+  { id: "brandsatz",      name: "Brandsatz-Werfer",       cost: 1200,    dmgMult: 1.5, critDmgAdd: 0.5,              rarity: "green",  pattern: "burst",  shot: "c-crit" },
+  { id: "voltpistole",    name: "Volt-Pistole",           cost: 2500,    dmgMult: 1.6, critAdd: 4,                   rarity: "green",  pattern: "bolt",   shot: "c-gold" },
+  { id: "goldcolt",       name: "Goldener Colt",          cost: 4000,    dmgMult: 1.8, goldMult: 1.2,                rarity: "blue",   pattern: "bolt",   shot: "c-gold" },
+  { id: "arktis",         name: "Arktis-Pulsgewehr",      cost: 8000,    dmgMult: 2,   critAdd: 5,                   rarity: "blue",   pattern: "beam",   shot: "c-accent" },
+  { id: "steinschloss",   name: "Piraten-Steinschloss",   cost: 12000,   dmgMult: 1.6, goldMult: 1.4,                rarity: "blue",   pattern: "bolt",   shot: "c-gold" },
+  { id: "giftwerfer",     name: "Gift-Werfer",            cost: 15000,   dmgMult: 2.1, critDmgAdd: 0.5,              rarity: "blue",   pattern: "orb",    shot: "c-hp" },
+  { id: "neonmp",         name: "Neon-MP",                cost: 20000,   dmgMult: 2,   critAdd: 8,                   rarity: "blue",   pattern: "burst",  shot: "c-magic" },
+  { id: "muskete",        name: "Messing-Muskete",        cost: 28000,   dmgMult: 2.4, critDmgAdd: 0.75,             rarity: "blue",   pattern: "bolt",   shot: "c-gold" },
+  { id: "leererevolver",  name: "Leere-Revolver",         cost: 35000,   dmgMult: 2.2, critAdd: 10,                  rarity: "blue",   pattern: "bolt",   shot: "c-magic" },
+  { id: "minigun",        name: "Sturm-Minigun",          cost: 45000,   dmgMult: 3.2, critAdd: 5,                   rarity: "red",    pattern: "burst",  shot: "c-gold" },
+  { id: "gletscher",      name: "Gletscher-Splitter",     cost: 70000,   dmgMult: 3,   critDmgAdd: 1,                rarity: "red",    pattern: "spread", shot: "c-ink" },
+  { id: "doppelflinte",   name: "Nacht-Doppelflinte",     cost: 90000,   dmgMult: 3.4, critAdd: 5,                   rarity: "red",    pattern: "spread", shot: "c-magic" },
+  { id: "blutmond",       name: "Blutmond-Flinte",        cost: 120000,  dmgMult: 3.8, critDmgAdd: 1.25,             rarity: "red",    pattern: "spread", shot: "c-crit" },
+  { id: "panzerfaust",    name: "Panzerfaust-X",          cost: 150000,  dmgMult: 4.5, critDmgAdd: 1,                rarity: "red",    pattern: "orb",    shot: "c-gold" },
+  { id: "drachenatem",    name: "Drachenatem-Büchse",     cost: 220000,  dmgMult: 4.2, critAdd: 8, critDmgAdd: 1,    rarity: "red",    pattern: "beam",   shot: "c-crit" },
+  { id: "scharfschuetze", name: "Phantom-Scharfschütze",  cost: 300000,  dmgMult: 4,   critAdd: 12, critDmgAdd: 1.5, rarity: "red",    pattern: "beam",   shot: "c-accent" },
+  { id: "plasmamk2",      name: "Plasma-Kanone MK2",      cost: 500000,  dmgMult: 5.5, critAdd: 6,                   rarity: "red",    pattern: "beam",   shot: "c-accent" },
+  { id: "railgun",        name: "Quanten-Railgun",        cost: 1200000, dmgMult: 6.5, critAdd: 8, critDmgAdd: 1.5,  rarity: "red",    pattern: "beam",   shot: "c-accent" },
+  { id: "runen",          name: "Runen-Handkanone",       cost: null,    dmgMult: 10,  critAdd: 12, critDmgAdd: 2.5, rarity: "orange", pattern: "orb",    shot: "c-gold" },
+  { id: "tentakel",       name: "Tentakel-Strahler",      cost: null,    dmgMult: 8.5, critAdd: 15,                  rarity: "orange", pattern: "beam",   shot: "c-magic" },
+  { id: "bluetenranke",   name: "Blütenranke",            cost: null,    dmgMult: 7,   critDmgAdd: 1, goldMult: 1.5, rarity: "orange", pattern: "spread", shot: "c-hp",    bossId: "spore-colossus" },
+  { id: "xenoschlund",    name: "Xeno-Schlund",           cost: null,    dmgMult: 8,   critAdd: 10, critDmgAdd: 1.5, rarity: "orange", pattern: "orb",    shot: "c-magic", bossId: "xeno-hunter" },
+  { id: "lavawerfer",     name: "Lava-Granatwerfer",      cost: null,    dmgMult: 9.5, critDmgAdd: 2, goldMult: 1.25, rarity: "orange", pattern: "orb",   shot: "c-crit",  bossId: "magma-golem" },
+  { id: "dampfkanone",    name: "Dampf-Kanone",           cost: null,    dmgMult: 9,   critDmgAdd: 2, goldMult: 1.3, rarity: "orange", pattern: "orb",    shot: "c-gold",  bossId: "rust-colossus" },
 ];
+
+const PATTERN_LABEL = { bolt: "Einzelschuss", burst: "3er-Salve", spread: "5 Schrotkugeln", beam: "Strahl", orb: "Energiekugel" };
+const BOSS_NAMES = { "slime-titan": "Moos-Titan", "storm-ghost": "Sturm-Phantom", "dragon-queen": "Glut-Königin",
+  "xeno-hunter": "Xeno-Jäger", "spore-colossus": "Sporen-Koloss", "magma-golem": "Magma-Golem", "rust-colossus": "Rost-Koloss" };
+/** Beschreibung aus den Werten erzeugen, z. B. "Strahl · ×4 Schaden · +8% Krit" */
+function weaponDesc(w) {
+  const parts = [PATTERN_LABEL[w.pattern], `×${w.dmgMult} Schaden`];
+  if (w.critAdd) parts.push(`+${w.critAdd}% Krit-Chance`);
+  if (w.critDmgAdd) parts.push(`+${w.critDmgAdd}× Krit-Schaden`);
+  if (w.goldMult) parts.push(`+${Math.round((w.goldMult - 1) * 100)}% Gold`);
+  if (w.bossId) parts.push(`Beute: ${BOSS_NAMES[w.bossId]}`);
+  else if (w.cost === null) parts.push("seltene Truhenbeute");
+  return parts.join(" · ");
+}
+WEAPONS.forEach((w) => { if (!w.desc) w.desc = weaponDesc(w); });
 /** Leuchtfarbe der Waffe (für Skins) */
 const WEAPON_TONE = { plasma: "var(--hp)", vine: "var(--hp)", shotgun: "var(--gold)", star: "var(--gold)", frost: "var(--ink)", void: "var(--magic)" };
 
@@ -107,12 +149,12 @@ const BOSSES = [
   { id: "slime-titan", name: "MOOS-TITAN",    type: "Dschungelboss", img: "boss-titan", attack: "WURZEL-SCHLAG", attackEveryMs: 7600, telegraphMs: 2300, interruptHits: 6,  reward: { kind: "weapon", id: "vine" } },
   { id: "storm-ghost", name: "STURM-PHANTOM", type: "Gewitterboss",  img: "boss-storm", attack: "BLITZ-STURM",   attackEveryMs: 7000, telegraphMs: 2200, interruptHits: 8,  reward: { kind: "pet", id: "spark" } },
   { id: "dragon-queen",name: "GLUT-KÖNIGIN",  type: "Drachenboss",   img: "boss-queen", attack: "METEOR-ATEM",   attackEveryMs: 6400, telegraphMs: 2100, interruptHits: 10, reward: { kind: "armor", id: "ember" } },
-  { id: "xeno-hunter", name: "XENO-JÄGER",    type: "Leereboss",     img: "boss-xeno",  attack: "SÄURE-SPRUNG",  attackEveryMs: 5800, telegraphMs: 2000, interruptHits: 12, reward: { kind: "gems", amount: 30 } },
+  { id: "xeno-hunter", name: "XENO-JÄGER",    type: "Leereboss",     img: "boss-xeno",  attack: "SÄURE-SPRUNG",  attackEveryMs: 5800, telegraphMs: 2000, interruptHits: 12, reward: { kind: "weapon", id: "xenoschlund" } },
   // Zweite Runde (Stufe 25–40), danach geht es wieder von vorne los
-  { id: "spore-colossus", name: "SPOREN-KOLOSS", type: "Dschungelboss", img: "boss-sporen",  attack: "SPOREN-WOLKE",  attackEveryMs: 5600, telegraphMs: 2000, interruptHits: 13, reward: { kind: "gems", amount: 35 } },
+  { id: "spore-colossus", name: "SPOREN-KOLOSS", type: "Dschungelboss", img: "boss-sporen",  attack: "SPOREN-WOLKE",  attackEveryMs: 5600, telegraphMs: 2000, interruptHits: 13, reward: { kind: "weapon", id: "bluetenranke" } },
   { id: "drill-worm",     name: "BOHR-WURM",     type: "Maschinenboss", img: "boss-bohrwurm", attack: "TUNNEL-BOHRER", attackEveryMs: 5400, telegraphMs: 1950, interruptHits: 14, reward: { kind: "gems", amount: 40 } },
-  { id: "magma-golem",    name: "MAGMA-GOLEM",   type: "Glutboss",      img: "boss-magma",   attack: "LAVA-FAUST",    attackEveryMs: 5200, telegraphMs: 1900, interruptHits: 15, reward: { kind: "gems", amount: 45 } },
-  { id: "rust-colossus",  name: "ROST-KOLOSS",   type: "Schrottboss",   img: "boss-rost",    attack: "GREIF-ZANGE",   attackEveryMs: 5000, telegraphMs: 1850, interruptHits: 16, reward: { kind: "gems", amount: 50 } },
+  { id: "magma-golem",    name: "MAGMA-GOLEM",   type: "Glutboss",      img: "boss-magma",   attack: "LAVA-FAUST",    attackEveryMs: 5200, telegraphMs: 1900, interruptHits: 15, reward: { kind: "weapon", id: "lavawerfer" } },
+  { id: "rust-colossus",  name: "ROST-KOLOSS",   type: "Schrottboss",   img: "boss-rost",    attack: "GREIF-ZANGE",   attackEveryMs: 5000, telegraphMs: 1850, interruptHits: 16, reward: { kind: "weapon", id: "dampfkanone" } },
 ];
 
 // Welten wechseln alle 5 Stufen; dieselben Bilder werden per Farbfilter umgefärbt
@@ -242,9 +284,9 @@ function bonuses(s) {
   const w = weaponById(s.weapon), a = armorById(s.armor), p = petById(s.pet), pm = prestigeMult(s);
   return {
     dmgMult: w.dmgMult * a.dmgMult * (p?.dmgMult ?? 1) * pm,
-    goldMult: a.goldMult * (p?.goldMult ?? 1) * pm,
-    critAdd: p?.critAdd ?? 0,
-    critDmgAdd: a.critDmgAdd,
+    goldMult: a.goldMult * (p?.goldMult ?? 1) * (w.goldMult ?? 1) * pm,
+    critAdd: (p?.critAdd ?? 0) + (w.critAdd ?? 0),
+    critDmgAdd: a.critDmgAdd + (w.critDmgAdd ?? 0),
   };
 }
 const petDamage = (s, p = petById(s.pet)) =>
@@ -561,6 +603,7 @@ const UI = {                // alles, was nicht gespeichert wird
   tab: "up",
   preview: null,            // Skin-Vorschau
   skinTab: "hero",
+  gearTab: "weapons",
   dead: false,              // Monster stirbt gerade (keine Treffer)
   generation: 0,            // ändert sich bei Kill/Reset → verspätete Schüsse verfallen
   epoch: 0,                 // ändert sich bei Reset/Prestige
@@ -1066,10 +1109,16 @@ const PANELS = {
   },
 
   gear() {
-    const weapons = WEAPONS.map((w) => gearRow("weapon", w, S.weapons.includes(w.id), S.weapon === w.id, weaponIcon(w))).join("");
-    const armors = ARMORS.map((a) => gearRow("armor", a, S.armors.includes(a.id), S.armor === a.id,
-      `<img class="pixelated" src="${img(a.img)}" alt="">`)).join("");
-    return `<div class="pixel t10 dim">WAFFEN</div>${weapons}<div class="pixel t10 dim" style="margin-top:8px">RÜSTUNGEN</div>${armors}`;
+    const sub = [["weapons", `WAFFEN ${S.weapons.length}/${WEAPONS.length}`], ["armors", `RÜSTUNGEN ${S.armors.length}/${ARMORS.length}`]]
+      .map(([k, l]) => `<button class="btn sm ${UI.gearTab === k ? "" : "secondary"} pixel" data-action="gearTab" data-arg="${k}">${l}</button>`).join("");
+    // Kaufbare nach Preis, danach Beute-Waffen nach Seltenheit
+    const order = { green: 0, blue: 1, red: 2, orange: 3 };
+    const sorted = (list) => [...list].sort((a, b) =>
+      (a.cost === null) - (b.cost === null) || (a.cost ?? 0) - (b.cost ?? 0) || order[a.rarity] - order[b.rarity]);
+    const rows = UI.gearTab === "armors"
+      ? sorted(ARMORS).map((a) => gearRow("armor", a, S.armors.includes(a.id), S.armor === a.id, `<img class="pixelated" src="${img(a.img)}" alt="">`))
+      : sorted(WEAPONS).map((w) => gearRow("weapon", w, S.weapons.includes(w.id), S.weapon === w.id, weaponIcon(w)));
+    return `<div class="grid2">${sub}</div><div class="col" data-key="gear-${UI.gearTab}">${rows.join("")}</div>`;
   },
 
   pets() {
@@ -1257,6 +1306,7 @@ const ACTIONS = {
   upgrade(key, btn) { buyUpgrade(btn.dataset.kind, key); },
   gear(id, btn) { gearClick(btn.dataset.kind, id); },
   claimAch() { setState(claimAchievements(S)); },
+  gearTab(k) { UI.gearTab = k; },
   skinTab(k) { UI.skinTab = k; UI.preview = null; },
   preview(id) { UI.preview = UI.preview?.id === id ? null : skinById(id); },
   buySkin(id) { buySkin(id); },
