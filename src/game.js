@@ -239,6 +239,110 @@ const MONSTERS = {
 };
 const CLASSIC = ["slime", "wisp", "shroom", "dracho"];  // Reihenfolge passt zu monsterNames
 
+// Gegner-Erweiterung (100 Stück): [id, Name, Typ, Welt]. Bild = assets/images/mon-<id>.webp
+const EXTRA_MONSTERS = [
+  ["glibberalien", "GLIBBER-ALIEN", "Slime", "jungle"],
+  ["felsbrocken", "FELS-BROCKEN", "Golem", "ember"],
+  ["minisonde", "MINI-SONDE", "Drohne", "frost"],
+  ["glotzauge", "GLOTZ-AUGE", "Auge", "void"],
+  ["hornteufel", "HORN-TEUFEL", "Dämon", "ember"],
+  ["hirnqualle", "HIRN-QUALLE", "Qualle", "void"],
+  ["stachellibelle", "STACHEL-LIBELLE", "Insekt", "jungle"],
+  ["kristallkrabbler", "KRISTALL-KRABBLER", "Insekt", "frost"],
+  ["moorgeist", "MOOR-GEIST", "Geist", "jungle"],
+  ["bombenbot", "BOMBEN-BOT", "Roboter", "frost"],
+  ["blutfledermaus", "BLUT-FLEDERMAUS", "Fledermaus", "ember"],
+  ["schaedelkrieger", "SCHÄDEL-KRIEGER", "Untoter", "void"],
+  ["eiskeiler", "EIS-KEILER", "Bestie", "frost"],
+  ["ringdrohne", "RING-DROHNE", "Drohne", "frost"],
+  ["sumpfschlund", "SUMPF-SCHLUND", "Slime", "jungle"],
+  ["klingendroide", "KLINGEN-DROIDE", "Roboter", "frost"],
+  ["kristallschildkroete", "KRISTALL-SCHILDKRÖTE", "Bestie", "frost"],
+  ["tintenkrake", "TINTEN-KRAKE", "Krake", "void"],
+  ["pyramidenauge", "PYRAMIDEN-AUGE", "Artefakt", "void"],
+  ["schattenspinne", "SCHATTEN-SPINNE", "Spinne", "void"],
+  ["lilagolem", "LILA GOLEM", "Golem", "void"],
+  ["feuergeist", "FEUER-GEIST", "Elementar", "ember"],
+  ["flammenstier", "FLAMMEN-STIER", "Bestie", "ember"],
+  ["waechterkugel", "WÄCHTER-KUGEL", "Drohne", "frost"],
+  ["rankenbestie", "RANKEN-BESTIE", "Pflanze", "jungle"],
+  ["eisgolem", "EIS-GOLEM", "Golem", "frost"],
+  ["laserspinne", "LASER-SPINNE", "Roboter", "void"],
+  ["fliegenpilz", "FLIEGENPILZ", "Pilz", "jungle"],
+  ["lavadaemon", "LAVA-DÄMON", "Dämon", "ember"],
+  ["miniufo", "MINI-UFO", "Raumschiff", "void"],
+  ["fresspflanze", "FRESS-PFLANZE", "Pflanze", "jungle"],
+  ["krabbelmech", "KRABBEL-MECH", "Roboter", "void"],
+  ["frostspuk2", "EIS-SPUK", "Geist", "frost"],
+  ["neonlibelle", "NEON-LIBELLE", "Insekt", "jungle"],
+  ["magmaklotz", "MAGMA-KLOTZ", "Golem", "ember"],
+  ["knochenspinne", "KNOCHEN-SPINNE", "Spinne", "ember"],
+  ["blauflamme", "BLAUFLAMME", "Elementar", "frost"],
+  ["kristallbestie", "KRISTALL-BESTIE", "Bestie", "frost"],
+  ["feuerwyvern", "FEUER-WYVERN", "Drache", "ember"],
+  ["spaehauge", "SPÄH-AUGE", "Drohne", "frost"],
+  ["rostkrieger", "ROST-KRIEGER", "Krieger", "ember"],
+  ["tentakelgrauen", "TENTAKEL-GRAUEN", "Krake", "void"],
+  ["stachelwuehler", "STACHEL-WÜHLER", "Bestie", "void"],
+  ["pilzzombie", "PILZ-ZOMBIE", "Pilz", "jungle"],
+  ["splitterwanze", "SPLITTER-WANZE", "Insekt", "frost"],
+  ["runenring", "RUNEN-RING", "Artefakt", "void"],
+  ["panzernashorn", "PANZER-NASHORN", "Bestie", "jungle"],
+  ["nekromant", "NEKROMANT", "Magier", "void"],
+  ["sicheldaemon", "SICHEL-DÄMON", "Dämon", "ember"],
+  ["kristallkoloss", "KRISTALL-KOLOSS", "Golem", "frost"],
+  ["leerewuerfel", "LEERE-WÜRFEL", "Artefakt", "void"],
+  ["riesenwespe", "RIESEN-WESPE", "Insekt", "jungle"],
+  ["amethystbestie", "AMETHYST-BESTIE", "Bestie", "void"],
+  ["laeufermech", "LÄUFER-MECH", "Roboter", "frost"],
+  ["giftschleim", "GIFT-SCHLEIM", "Slime", "jungle"],
+  ["minotaurus", "MINOTAURUS", "Krieger", "ember"],
+  ["waechtersatellit", "WÄCHTER-SATELLIT", "Drohne", "void"],
+  ["sandwurm", "SAND-WURM", "Wurm", "ember"],
+  ["frostwolf", "FROST-WOLF", "Bestie", "frost"],
+  ["schattenritter", "SCHATTEN-RITTER", "Krieger", "void"],
+  ["felsranke", "FELS-RANKE", "Pflanze", "jungle"],
+  ["minipanzer", "MINI-PANZER", "Maschine", "ember"],
+  ["glutdrache", "GLUT-DRACHE", "Drache", "ember"],
+  ["seuchenkugel", "SEUCHEN-KUGEL", "Virus", "jungle"],
+  ["lavagolem", "LAVA-GOLEM", "Golem", "ember"],
+  ["nachtphantom", "NACHT-PHANTOM", "Geist", "frost"],
+  ["krakenkultist", "KRAKEN-KULTIST", "Krake", "jungle"],
+  ["giftspinne", "GIFT-SPINNE", "Spinne", "void"],
+  ["granitgolem", "GRANIT-GOLEM", "Golem", "frost"],
+  ["amethystdruse", "AMETHYST-DRUSE", "Kristall", "void"],
+  ["pilzqualle", "PILZ-QUALLE", "Qualle", "frost"],
+  ["stahlgorilla", "STAHL-GORILLA", "Roboter", "void"],
+  ["portalkern", "PORTAL-KERN", "Artefakt", "frost"],
+  ["knochenbestie", "KNOCHEN-BESTIE", "Untoter", "void"],
+  ["stachelspore", "STACHEL-SPORE", "Pflanze", "jungle"],
+  ["leeregargoyle", "LEERE-GARGOYLE", "Dämon", "void"],
+  ["yeti", "YETI", "Bestie", "frost"],
+  ["kanonenpanzer", "KANONEN-PANZER", "Maschine", "ember"],
+  ["baumwaechter", "BAUM-WÄCHTER", "Pflanze", "jungle"],
+  ["piepsdrohne", "PIEPS-DROHNE", "Drohne", "frost"],
+  ["fleischspinne", "FLEISCH-SPINNE", "Spinne", "void"],
+  ["flammenschaedel", "FLAMMEN-SCHÄDEL", "Untoter", "ember"],
+  ["kristallspinne", "KRISTALL-SPINNE", "Spinne", "void"],
+  ["frostgreif", "FROST-GREIF", "Vogel", "frost"],
+  ["hoellenbrute", "HÖLLEN-BRUTE", "Dämon", "ember"],
+  ["moormonster", "MOOR-MONSTER", "Slime", "jungle"],
+  ["zwillingsschlange", "ZWILLINGS-SCHLANGE", "Schlange", "ember"],
+  ["linsendrohne", "LINSEN-DROHNE", "Drohne", "frost"],
+  ["flammendrache", "FLAMMEN-DRACHE", "Drache", "ember"],
+  ["stachelmine", "STACHEL-MINE", "Maschine", "void"],
+  ["koenigglibber", "KÖNIG GLIBBER", "Slime", "jungle"],
+  ["schrottgolem", "SCHROTT-GOLEM", "Roboter", "jungle"],
+  ["nachtfledermaus", "NACHT-FLEDERMAUS", "Fledermaus", "void"],
+  ["frostelementar", "FROST-ELEMENTAR", "Elementar", "frost"],
+  ["panzerechse", "PANZER-ECHSE", "Bestie", "jungle"],
+  ["kristallkaefer", "KRISTALL-KÄFER", "Insekt", "void"],
+  ["schildkrieger", "SCHILD-KRIEGER", "Krieger", "ember"],
+  ["steinhydra", "STEIN-HYDRA", "Schlange", "jungle"],
+  ["fluegelauge", "FLÜGEL-AUGE", "Auge", "void"],
+  ["moosgolem", "MOOS-GOLEM", "Golem", "jungle"],
+];
+
 const BOSSES = [
   { id: "slime-titan", name: "MOOS-TITAN",    type: "Dschungelboss", img: "boss-titan", attack: "WURZEL-SCHLAG", attackEveryMs: 7600, telegraphMs: 2300, interruptHits: 6,  reward: { kind: "weapon", id: "vine" } },
   { id: "storm-ghost", name: "STURM-PHANTOM", type: "Gewitterboss",  img: "boss-storm", attack: "BLITZ-STURM",   attackEveryMs: 7000, telegraphMs: 2200, interruptHits: 8,  reward: { kind: "pet", id: "spark" } },
@@ -266,6 +370,11 @@ const BIOMES = [
     monsterNames: ["NEBEL-SCHLEIM", "SCHATTEN-WISP", "STERN-PILZ", "LEERE-DRACHO"],
     monsters: ["slime", "kern", "wisp", "drohne", "shroom", "sporenspinne", "dracho"] },
 ];
+// Erweiterte Gegner in MONSTERS eintragen und gleichmäßig in die Liste ihrer Welt mischen
+for (const [id, name, type, biome] of EXTRA_MONSTERS) {
+  MONSTERS[id] = { type, img: "mon-" + id, name };
+  BIOMES.find((b) => b.id === biome).monsters.push(id);
+}
 
 const UPGRADES = [
   { kind: "dmg",     key: "dmgLvl",     icon: "▲", iconClass: "ic-crit",  title: "Schaden",
@@ -337,7 +446,7 @@ const isElite = (stage, kills) => !isBossStage(stage) && kills === KILLS_PER_STA
 const bossFor = (stage) => (isBossStage(stage) ? BOSSES[(stage / BOSS_EVERY - 1) % BOSSES.length] : null);
 /** Welcher normale Gegner gerade dran ist: wechselt mit jedem Kill durch die Liste der Welt */
 function monsterFor(stage, kills) {
-  const biome = biomeFor(stage), id = biome.monsters[(stage - 1 + kills) % biome.monsters.length];
+  const biome = biomeFor(stage), id = biome.monsters[((stage - 1) * KILLS_PER_STAGE + kills) % biome.monsters.length];
   const m = MONSTERS[id], classic = CLASSIC.indexOf(id);
   return { ...m, id, recolor: !m.name, name: m.name ?? biome.monsterNames[classic] };
 }
