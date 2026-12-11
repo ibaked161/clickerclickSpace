@@ -104,10 +104,16 @@
           <div id="stageBanner" class="banner-wrap stage" hidden></div>
         </div>
 
+        <!-- Erscheint im Farm-Modus: zurück zum Boss -->
+        <button id="bossBtn" class="boss-btn" data-action="goBoss" hidden>
+          <span class="pixel t9">ZUM BOSS »</span><span class="boss-btn-sub">Stufe <span id="bossBtnStage"></span></span>
+        </button>
+
         <div id="timeoutOverlay" class="overlay" hidden>
-          <div>
+          <div style="padding:16px">
             <div class="pixel crit" style="font-size:14px">ZEIT ABGELAUFEN</div>
-            <button class="btn" style="margin-top:16px" data-action="retryBoss">Boss erneut versuchen</button>
+            <div class="ink" style="margin-top:14px">Zurück auf Stufe <span id="timeoutStage"></span></div>
+            <div class="dim" style="font-size:18px;margin-top:6px">Sammle Gold, werde stärker und fordere den Boss erneut heraus.</div>
           </div>
         </div>
       </section>

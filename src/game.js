@@ -627,7 +627,7 @@ function newGame() {
     gems: 0, lastOnline: 0, achievementTiers: {}, cosmetics: [],
     heroSkin: "none", weaponSkin: "none", petSkin: "none", sound: true,
     weapons: ["blaster"], armors: ["vest"], pets: [],
-    weapon: "blaster", armor: "vest", pet: null, pet2: null,
+    weapon: "blaster", armor: "vest", pet: null, pet2: null, farmBoss: null,
   };
 }
 
@@ -646,6 +646,8 @@ function sanitize(raw) {
   if (s.pet && !s.pets.includes(s.pet)) s.pet = null;
   if (!s.pet2 || !s.pets.includes(s.pet2) || s.pet2 === s.pet) s.pet2 = null;
   if (!s.pet && s.pet2) { s.pet = s.pet2; s.pet2 = null; }
+  // Farm-Modus nur gültig, wenn ein Boss vor uns liegt
+  s.farmBoss = Number.isInteger(s.farmBoss) && isBossStage(s.farmBoss) && s.farmBoss > s.stage ? s.farmBoss : null;
   s.kills = Math.max(0, Math.min(KILLS_PER_STAGE - 1, Math.floor(Number(s.kills)) || 0));
   s.cosmetics = Array.isArray(s.cosmetics) ? s.cosmetics.filter((c) => typeof c === "string") : [];
   s.achievementTiers = s.achievementTiers && typeof s.achievementTiers === "object" ? s.achievementTiers : {};
@@ -818,7 +820,7 @@ function ascend(s) {
   return {
     ...s, gold: 0, stage: 1, kills: 0, hp: monsterHp(1),
     dmgLvl: 0, critLvl: 0, critDmgLvl: 0, autoLvl: 0,
-    weapon: "blaster", armor: "vest", pet: null, pet2: null,
+    weapon: "blaster", armor: "vest", pet: null, pet2: null, farmBoss: null,
     lastOnline: Date.now(), engagement: e,
   };
 }
@@ -1051,9 +1053,11 @@ function killMonster() {
   setTimeout(() => {
     if (UI.epoch !== epoch) return;
     const kills = S.kills + 1;
-    const levelUp = isBossStage(S.stage) || kills >= KILLS_PER_STAGE;
+    // Farm-Modus (nach verlorenem Boss): Stufe wiederholt sich, bis du per Button zum Boss gehst
+    const farming = !!S.farmBoss && !isBossStage(S.stage);
+    const levelUp = isBossStage(S.stage) || (kills >= KILLS_PER_STAGE && !farming);
     const stage = levelUp ? S.stage + 1 : S.stage;
-    const k = levelUp ? 0 : kills;
+    const k = levelUp || kills >= KILLS_PER_STAGE ? 0 : kills;
     if (levelUp && biomeFor(stage).id !== biomeFor(S.stage).id) Sound.play("biome", biomeFor(stage).tone);
     UI.dead = false;
     setState({ ...S, stage, kills: k, hp: monsterHp(stage, isElite(stage, k)), maxStage: Math.max(S.maxStage, stage) });
@@ -1103,6 +1107,13 @@ function startBossFight() {
       UI.generation++;
       UI.bossAttack = null;
       UI.bossTimedOut = true;
+      // Kurz die Meldung zeigen, dann eine Stufe zurück zum Gold sammeln
+      const epoch = UI.epoch, bossStage = S.stage;
+      setTimeout(() => {
+        if (UI.epoch !== epoch) return;
+        const stage = Math.max(1, bossStage - 1);
+        resetFight({ ...S, stage, kills: 0, hp: monsterHp(stage), farmBoss: bossStage });
+      }, 2200);
     }
     requestRender();
   }, 100));
@@ -1377,6 +1388,9 @@ function renderScene() {
     $("atkHits").textContent = UI.bossAttack.hits;
   }
   el.timeoutOverlay.hidden = !UI.bossTimedOut;
+  if (UI.bossTimedOut) el.timeoutStage.textContent = Math.max(1, S.stage - 1);
+  el.bossBtn.hidden = !S.farmBoss || UI.bossTimedOut;
+  if (S.farmBoss) el.bossBtnStage.textContent = S.farmBoss;
 }
 function setSrc(node, src) { if (node.getAttribute("src") !== src) node.src = src; }
 
@@ -1393,7 +1407,9 @@ function renderPanel() {
   const tabs = TABS.map(([id, label]) =>
     `<button class="tab ${UI.tab === id ? "active" : ""}" data-action="tab" data-arg="${id}">${label}${id === "chests" ? ` (${chests})` : ""}</button>`).join("");
   const body = (PANELS[UI.tab] || PANELS.up)();
-  const footer = `<div class="dim center">${bossFor(S.stage) ? "Bossbeute wartet" : `${S.kills}/${KILLS_PER_STAGE} Gegner besiegt`}</div>`;
+  const footer = `<div class="dim center">${bossFor(S.stage) ? "Bossbeute wartet"
+    : S.farmBoss ? `Farm-Modus · Boss wartet auf Stufe ${S.farmBoss}`
+    : `${S.kills}/${KILLS_PER_STAGE} Gegner besiegt`}</div>`;
   patch(el.panel, `<nav class="tabs">${tabs}</nav><div class="col" data-key="tab-${UI.tab}">${body}</div>${footer}`);
 }
 
@@ -1672,7 +1688,13 @@ const ACTIONS = {
     if (next !== S) { resetFight(next); Sound.play("biome", biomeFor(1).tone); }
   },
   closeModal() { UI.modal = null; },
-  retryBoss() { resetFight({ ...S, hp: monsterHp(S.stage) }); },
+  /** Aus dem Farm-Modus zurück zum Boss */
+  goBoss() {
+    if (!S.farmBoss) return;
+    const stage = S.farmBoss;
+    resetFight({ ...S, stage, kills: 0, hp: monsterHp(stage), farmBoss: null });
+    showBanner(el.stageBanner, `<div class="stage-banner center"><div class="pixel stage-big">STUFE ${stage}</div><div class="dim" style="margin-top:12px">Auf ein Neues!</div></div>`, 1600);
+  },
   export() {
     const code = exportCode(S), box = $("saveCode");
     if (box) box.value = code;
@@ -1760,7 +1782,7 @@ function init() {
   for (const id of ["goldText", "gemText", "stageText", "soundBtn", "settingsBtn", "sceneBg", "particles", "sceneFx", "combo",
     "heroBody", "heroImg", "weaponImg", "petWrap", "petImg", "pet2Wrap", "pet2Img", "grass", "bossTag", "monName", "monInfo", "hpText", "bossRow",
     "bossTimer", "hpBar", "arena", "shots", "floats", "deathFx", "monIdle", "monHit", "monImg", "telegraph", "msgBanner",
-    "lootBanner", "stageBanner", "timeoutOverlay", "panel", "modal"]) el[id] = $(id);
+    "lootBanner", "stageBanner", "timeoutOverlay", "timeoutStage", "bossBtn", "bossBtnStage", "panel", "modal"]) el[id] = $(id);
 
   prepareImages();
   loadFonts();

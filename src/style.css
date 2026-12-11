@@ -283,6 +283,15 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 }
 .telegraph .charge-track { margin-top: 8px; height: 8px; overflow: hidden; border-radius: 99px; background: #090f1c99; }
 .telegraph .charge { height: 100%; width: 0; background: var(--gold); animation: boss-charge linear forwards; }
+.boss-btn {
+  position: absolute; right: 12px; bottom: 14px; z-index: 45;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 10px 14px; border-radius: 10px; background: var(--crit); color: var(--ink);
+  box-shadow: 0 5px 0 #a3264b, 0 0 22px #fc4f7f88; animation: boss-btn-pulse 1.6s ease-in-out infinite;
+}
+.boss-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #a3264b; }
+.boss-btn-sub { font-size: 16px; line-height: 1; }
+@keyframes boss-btn-pulse { 0%, to { filter: none; } 50% { filter: brightness(1.18); } }
 .overlay {
   position: absolute; inset: 0; z-index: 50; display: grid; place-items: center;
   background: #090f1ccc; text-align: center;
