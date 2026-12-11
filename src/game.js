@@ -354,6 +354,32 @@ const BOSSES = [
   { id: "drill-worm",     name: "BOHR-WURM",     type: "Maschinenboss", img: "boss-bohrwurm", attack: "TUNNEL-BOHRER", attackEveryMs: 5400, telegraphMs: 1950, interruptHits: 14, reward: { kind: "pet", id: "kerberos" } },
   { id: "magma-golem",    name: "MAGMA-GOLEM",   type: "Glutboss",      img: "boss-magma",   attack: "LAVA-FAUST",    attackEveryMs: 5200, telegraphMs: 1900, interruptHits: 15, reward: { kind: "weapon", id: "lavawerfer" } },
   { id: "rust-colossus",  name: "ROST-KOLOSS",   type: "Schrottboss",   img: "boss-rost",    attack: "GREIF-ZANGE",   attackEveryMs: 5000, telegraphMs: 1850, interruptHits: 16, reward: { kind: "weapon", id: "dampfkanone" } },
+  // Dritte Welle (Stufe 45–165): passend zur Welt der Stufe, jeder etwas härter, Belohnung Gems
+  { id: "sporenaltvater", name: "SPOREN-ALTVATER", type: "Dschungelboss", img: "boss-sporenaltvater", attack: "PILZ-REGEN", attackEveryMs: 6000, telegraphMs: 2400, interruptHits: 10, reward: { kind: "gems", amount: 55 } },
+  { id: "frostlich", name: "FROST-LICH", type: "Frostboss", img: "boss-frostlich", attack: "SEELEN-FROST", attackEveryMs: 5940, telegraphMs: 2390, interruptHits: 10, reward: { kind: "gems", amount: 60 } },
+  { id: "vulkangolem", name: "VULKAN-GOLEM", type: "Glutboss", img: "boss-vulkangolem", attack: "ERUPTION", attackEveryMs: 5880, telegraphMs: 2380, interruptHits: 10, reward: { kind: "gems", amount: 65 } },
+  { id: "auge-der-leere", name: "AUGE DER LEERE", type: "Leereboss", img: "boss-auge-der-leere", attack: "LEERE-BLICK", attackEveryMs: 5820, telegraphMs: 2370, interruptHits: 11, reward: { kind: "gems", amount: 70 } },
+  { id: "sumpfkrokodil", name: "SUMPF-KROKODIL", type: "Dschungelboss", img: "boss-sumpfkrokodil", attack: "TODESROLLE", attackEveryMs: 5760, telegraphMs: 2360, interruptHits: 11, reward: { kind: "gems", amount: 75 } },
+  { id: "kristallpaladin", name: "KRISTALL-PALADIN", type: "Frostboss", img: "boss-kristallpaladin", attack: "KRISTALL-LANZE", attackEveryMs: 5700, telegraphMs: 2350, interruptHits: 11, reward: { kind: "gems", amount: 80 } },
+  { id: "hoellenritter", name: "HÖLLEN-RITTER", type: "Glutboss", img: "boss-hoellenritter", attack: "FLAMMEN-KLINGE", attackEveryMs: 5640, telegraphMs: 2340, interruptHits: 12, reward: { kind: "gems", amount: 85 } },
+  { id: "spinnenmatriarchin", name: "SPINNEN-MATRIARCHIN", type: "Leereboss", img: "boss-spinnenmatriarchin", attack: "NETZ-FALLE", attackEveryMs: 5580, telegraphMs: 2330, interruptHits: 12, reward: { kind: "gems", amount: 90 } },
+  { id: "koenigsmantis", name: "KÖNIGS-MANTIS", type: "Dschungelboss", img: "boss-koenigsmantis", attack: "SENSEN-HIEB", attackEveryMs: 5520, telegraphMs: 2320, interruptHits: 12, reward: { kind: "gems", amount: 95 } },
+  { id: "eistitan", name: "EIS-TITAN", type: "Frostboss", img: "boss-eistitan", attack: "LAWINEN-SCHLAG", attackEveryMs: 5460, telegraphMs: 2310, interruptHits: 13, reward: { kind: "gems", amount: 100 } },
+  { id: "dampfkathedrale", name: "DAMPF-KATHEDRALE", type: "Glutboss", img: "boss-dampfkathedrale", attack: "DAMPF-HAMMER", attackEveryMs: 5400, telegraphMs: 2300, interruptHits: 13, reward: { kind: "gems", amount: 105 } },
+  { id: "fleischkoloss", name: "FLEISCH-KOLOSS", type: "Leereboss", img: "boss-fleischkoloss", attack: "SÄURE-GALLE", attackEveryMs: 5340, telegraphMs: 2290, interruptHits: 13, reward: { kind: "gems", amount: 110 } },
+  { id: "ruinenwaechter", name: "RUINEN-WÄCHTER", type: "Dschungelboss", img: "boss-ruinenwaechter", attack: "STEIN-BEBEN", attackEveryMs: 5280, telegraphMs: 2280, interruptHits: 14, reward: { kind: "gems", amount: 115 } },
+  { id: "sturmkoloss", name: "STURM-KOLOSS", type: "Frostboss", img: "boss-sturmkoloss", attack: "DONNER-FAUST", attackEveryMs: 5220, telegraphMs: 2270, interruptHits: 14, reward: { kind: "gems", amount: 120 } },
+  { id: "messingkoloss", name: "MESSING-KOLOSS", type: "Glutboss", img: "boss-messingkoloss", attack: "KESSEL-DRUCK", attackEveryMs: 5160, telegraphMs: 2260, interruptHits: 14, reward: { kind: "gems", amount: 125 } },
+  { id: "kettensensenmann", name: "KETTEN-SENSENMANN", type: "Leereboss", img: "boss-kettensensenmann", attack: "SEELEN-KETTE", attackEveryMs: 5100, telegraphMs: 2250, interruptHits: 15, reward: { kind: "gems", amount: 130 } },
+  { id: "chimaera", name: "CHIMÄRA", type: "Dschungelboss", img: "boss-chimaera", attack: "DREIFACH-BISS", attackEveryMs: 5040, telegraphMs: 2240, interruptHits: 15, reward: { kind: "gems", amount: 135 } },
+  { id: "knochendrache", name: "KNOCHEN-DRACHE", type: "Frostboss", img: "boss-knochendrache", attack: "KNOCHEN-ATEM", attackEveryMs: 4980, telegraphMs: 2230, interruptHits: 15, reward: { kind: "gems", amount: 140 } },
+  { id: "schrottkrabbe", name: "SCHROTT-KRABBE", type: "Glutboss", img: "boss-schrottkrabbe", attack: "SCHEREN-ZANGE", attackEveryMs: 4920, telegraphMs: 2220, interruptHits: 16, reward: { kind: "gems", amount: 145 } },
+  { id: "nachtgargoyle", name: "NACHT-GARGOYLE", type: "Leereboss", img: "boss-nachtgargoyle", attack: "STURZFLUG", attackEveryMs: 4860, telegraphMs: 2210, interruptHits: 16, reward: { kind: "gems", amount: 150 } },
+  { id: "hydra", name: "HYDRA", type: "Dschungelboss", img: "boss-hydra", attack: "GIFT-SALVE", attackEveryMs: 4800, telegraphMs: 2200, interruptHits: 16, reward: { kind: "gems", amount: 155 } },
+  { id: "bohrschlange", name: "BOHR-SCHLANGE", type: "Frostboss", img: "boss-bohrschlange", attack: "SPIRAL-BOHRER", attackEveryMs: 4740, telegraphMs: 2190, interruptHits: 17, reward: { kind: "gems", amount: 160 } },
+  { id: "kriegsmech", name: "KRIEGS-MECH", type: "Glutboss", img: "boss-kriegsmech", attack: "RAKETEN-HAGEL", attackEveryMs: 4680, telegraphMs: 2180, interruptHits: 17, reward: { kind: "gems", amount: 165 } },
+  { id: "gefallenerengel", name: "GEFALLENER ENGEL", type: "Leereboss", img: "boss-gefallenerengel", attack: "HEILIGES FEUER", attackEveryMs: 4620, telegraphMs: 2170, interruptHits: 17, reward: { kind: "gems", amount: 170 } },
+  { id: "minotaurusfuerst", name: "MINOTAURUS-FÜRST", type: "Dschungelboss", img: "boss-minotaurusfuerst", attack: "AXT-WIRBEL", attackEveryMs: 4560, telegraphMs: 2160, interruptHits: 18, reward: { kind: "gems", amount: 175 } },
 ];
 
 // Welten wechseln alle 5 Stufen; dieselben Bilder werden per Farbfilter umgefärbt
@@ -504,7 +530,8 @@ const petDamage = (s, p) =>
 /** Zahlen kurz schreiben: 1.2K, 35M … */
 function fmt(n) {
   if (n < 1000) return String(Math.floor(n));
-  const units = ["K", "M", "B", "T", "Qa", "Qi"];
+  const units = ["K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"];
+  if (n >= 1e36) return n.toExponential(1).replace("+", "");  // jenseits von Dc: 1.2e37
   let i = -1;
   while (n >= 1000 && i < units.length - 1) { n /= 1000; i++; }
   return (n < 10 ? n.toFixed(1) : n.toFixed(0)) + units[i];
