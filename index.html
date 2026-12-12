@@ -1277,6 +1277,32 @@ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 
 /* ---------- Online-Rangliste ---------- */
 
+/* Gesperrte Namen (Deutsch/Englisch). Vergleich nach Vereinfachung: klein, Umlaute aufgelöst,
+   1337-Ziffern zu Buchstaben, doppelte Buchstaben zusammengezogen, Leer-/Sonderzeichen entfernt.
+   Dieselbe Liste prüft auch der Server. */
+const BAD_PARTS = ["arschloch", "arschgeige", "arschgesicht", "wichser", "wixer", "wichs", "hurensohn", "hurenkind",
+  "fotze", "schlampe", "missgeburt", "mistgeburt", "spast", "schwuchtel", "nutte", "fick", "bastard", "drecksau",
+  "kanake", "neger", "nigger", "nigga", "scheisse", "scheiss", "kacke", "pisser", "spacko", "behindert", "vollidiot",
+  "hitler", "nazi", "siegheil", "fuck", "shit", "bitch", "cunt", "whore", "slut", "fagot", "retard", "asshole",
+  "dickhead", "motherf", "pussy", "penis", "vagina", "porn", "dildo", "wanker", "twat", "bollocks"];
+const BAD_WORDS = ["arsch", "hure", "sau", "depp", "idiot", "opfer", "mongo", "penner", "dick", "cock", "ass", "fag", "kkk", "sex"];
+function simplifyName(t) {
+  return String(t).toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+    .replace(/[0@4]/g, (c) => ({ 0: "o", "@": "a", 4: "a" })[c]).replace(/[1!]/g, "i").replace(/3/g, "e")
+    .replace(/[5$]/g, "s").replace(/7/g, "t").replace(/[^a-z ]/g, "").replace(/(.)\1+/g, "$1");
+}
+const BAD_PARTS_S = BAD_PARTS.map(simplifyName), BAD_WORDS_S = BAD_WORDS.map(simplifyName);
+function nameProblem(name) {
+  const n = String(name || "").trim();
+  if (n.length < 2) return "Bitte mindestens 2 Zeichen eingeben";
+  if (n.length > 16) return "Höchstens 16 Zeichen";
+  if (!/^[\p{L}\p{N} _.!?-]+$/u.test(n)) return "Nur Buchstaben, Zahlen und _ . ! ? -";
+  const simple = simplifyName(n), joined = simple.replace(/ /g, "");
+  if (BAD_PARTS_S.some((w) => joined.includes(w)) || simple.split(" ").concat(joined).some((w) => BAD_WORDS_S.includes(w)))
+    return "Dieser Name ist nicht erlaubt";
+  return "";
+}
+
 const Online = {
   top: null, rank: null, loading: false, error: "", lastSubmit: 0, lastFetch: 0,
 
@@ -2304,11 +2330,8 @@ const PANELS = {
     const me = S.online;
     if (!me) {
       return `<div class="pixel t10 gold">ONLINE-RANGLISTE</div>
-        <div class="dim" style="font-size:18px">Miss dich mit anderen Spielern! Wähle einen Namen (2–16 Zeichen). Gemeldet werden deine höchste Stufe, dein Schaden pro Sekunde (ohne Tippen) und deine Sternenkerne.</div>
-        <input id="onlineName" class="text-input" maxlength="16" placeholder="Dein Spielername" autocomplete="off">
-        <button class="btn" data-action="joinOnline">Mitmachen</button>
-        ${UI.onlineMsg ? `<div class="crit center" style="font-size:16px">${esc(UI.onlineMsg)}</div>` : ""}
-        ${Online.top ? `<div class="pixel t8 dim" style="margin-top:8px">AKTUELLE TOP ${Online.top.length}</div>` + leaderRows(Online.top, null) : ""}`;
+        <div class="dim" style="font-size:18px">Wähle zuerst deinen Spielernamen.</div>
+        ${Online.top ? leaderRows(Online.top, null) : ""}`;
     }
     const st = Online.stats(S);
     const status = Online.loading ? "Lädt …" : Online.error ? Online.error
@@ -2321,8 +2344,7 @@ const PANELS = {
       </div>
       <div class="dim" style="font-size:16px">Deine Werte: Stufe ${st.stage} · ${fmt(st.dps)}/s · ✧ ${st.prestige} Sternenkerne · ${esc(status)}</div>
       ${Online.top ? leaderRows(Online.top, Online.rank) : ""}
-      <div class="row" style="gap:6px;margin-top:6px"><input id="onlineName" class="text-input grow" maxlength="16" placeholder="Neuer Name"><button class="btn sm secondary" data-action="renameOnline">Umbenennen</button></div>
-      ${UI.onlineMsg ? `<div class="accent center" style="font-size:16px">${esc(UI.onlineMsg)}</div>` : ""}`;
+      <div class="dim center" style="font-size:15px">Dein Name ist fest und kann nicht geändert werden.</div>`;
   },
 
   daily() {
@@ -2399,6 +2421,8 @@ const PANELS = {
 /* ---------- Dialoge ---------- */
 
 function renderModal() {
+  // Ohne Spielernamen geht es nicht weiter: Namensabfrage (nach einem evtl. Willkommen-Dialog)
+  if (!UI.modal && !S.online && UI.loaded) UI.modal = { type: "name" };
   const m = UI.modal;
   el.modal.hidden = !m;
   if (!m) { el.modal.innerHTML = ""; el.modal.dataset.type = ""; return; }
@@ -2417,6 +2441,12 @@ function renderModal() {
       <div class="loot-reveal"><div class="loot-glow">${pic}</div><div class="pixel t11 r-${r.rarity}" style="line-height:2">${esc(r.name)}</div>
         ${r.kind ? `<div class="${r.isNew ? "accent" : "gold"}" style="font-size:20px">${r.isNew ? "NEU FREIGESCHALTET" : `Aufgewertet: ${starText(r.stars)} (+${Math.round((r.stars - 1) * STAR_BONUS * 100)} %)`}</div>` : ""}</div>
       <button class="btn" data-action="closeModal">Weiter</button>`;
+  } else if (m.type === "name") {
+    html = `<div class="pixel t12 gold">WIE HEISST DU?</div>
+      <div class="dim" style="font-size:18px">Wähle deinen Spielernamen für die Online-Rangliste (2–16 Zeichen). <b class="ink">Der Name kann später nicht mehr geändert werden.</b></div>
+      <input id="nameInput" class="text-input" maxlength="16" placeholder="Dein Spielername" autocomplete="off" autocapitalize="off" enterkeyhint="done">
+      <div id="nameMsg" class="crit center" style="font-size:16px;min-height:18px"></div>
+      <button class="btn" id="nameBtn" data-action="chooseName">Los geht's</button>`;
   } else if (m.type === "prestige") {
     html = `<div class="pixel t12 gold">AUFSTIEG BESTÄTIGEN</div>
       <div class="dim" style="font-size:18px">Stufe, Gold und Upgrades werden zurückgesetzt. Deine Sammlung bleibt erhalten. Du bekommst ${prestigeGain(S)} Sternenkerne.</div>
@@ -2507,21 +2537,31 @@ const ACTIONS = {
     try { resetFight(importCode(box.value)); UI.settingsMsg = "Spielstand geladen!"; box.value = ""; }
     catch { UI.settingsMsg = "Ungültiger Spielstand-Code"; }
   },
-  joinOnline() {
-    const name = ($("onlineName")?.value || "").trim();
-    if (name.length < 2) { UI.onlineMsg = "Bitte mindestens 2 Zeichen eingeben"; return; }
-    UI.onlineMsg = "";
-    setState({ ...S, online: Online.newIdentity(name.slice(0, 16)) });
+  /** Name beim ersten Start festlegen (danach nicht mehr änderbar) */
+  async chooseName() {
+    const input = $("nameInput"), msg = $("nameMsg"), btn = $("nameBtn");
+    if (!input || btn.disabled || S.online) return;
+    const name = input.value.trim().replace(/\s+/g, " ");
+    const problem = nameProblem(name);
+    if (problem) { msg.textContent = problem; return; }
+    const me = Online.newIdentity(name);
+    btn.disabled = true; msg.textContent = ""; btn.textContent = "Moment …";
+    if (navigator.onLine) {
+      try {
+        await Online.rpc("submit_score", { p_player: me.id, p_secret: me.secret, p_name: me.name, ...(({ stage, dps, prestige }) =>
+          ({ p_stage: stage, p_dps: dps, p_prestige: prestige }))(Online.stats(S)) });
+        Online.lastSubmit = Date.now();
+      } catch (e) {
+        // Vom Server abgelehnter Name: neu wählen. Andere Fehler (Netz, Limit): trotzdem weiterspielen, Meldung folgt später.
+        if (/Name/.test(e.message)) { msg.textContent = /erlaubt/.test(e.message) ? "Dieser Name ist nicht erlaubt" : e.message.slice(0, 60);
+          btn.disabled = false; btn.textContent = "Los geht's"; return; }
+      }
+    }
+    UI.modal = null;
+    setState({ ...S, online: me });
     saveGame();
     Online.refresh();
-  },
-  renameOnline() {
-    const name = ($("onlineName")?.value || "").trim();
-    if (name.length < 2) { UI.onlineMsg = "Bitte mindestens 2 Zeichen eingeben"; return; }
-    setState({ ...S, online: { ...S.online, name: name.slice(0, 16) } });
-    UI.onlineMsg = "Name geändert";
-    Online.lastSubmit = 0;
-    Online.refresh();
+    requestRender();
   },
   refreshOnline() { Online.refresh(); },
   reset() {
@@ -2547,6 +2587,9 @@ function bindEvents() {
     ev.preventDefault();
     const r = el.arena.getBoundingClientRect();
     onTap(r.left + r.width / 2, r.top + r.height / 2);
+  });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && ev.target.id === "nameInput") { ev.preventDefault(); ACTIONS.chooseName(); }
   });
   // Beim Verlassen sofort speichern
   document.addEventListener("change", async (ev) => {

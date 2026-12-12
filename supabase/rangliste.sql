@@ -26,6 +26,29 @@ alter table public.leaderboard enable row level security;
 revoke all on public.leaderboard from anon, authenticated;   -- auch kein TRUNCATE o. Ä.
 create index if not exists leaderboard_rank_idx on public.leaderboard (max_stage desc, dps desc);
 
+-- Namensfilter (Deutsch/Englisch), gleiche Liste wie im Spiel
+create or replace function public.ps_simplify(t text) returns text
+language sql immutable set search_path = public as $f$
+  select regexp_replace(regexp_replace(translate(
+    replace(replace(replace(replace(lower(coalesce(t, '')), 'ä', 'ae'), 'ö', 'oe'), 'ü', 'ue'), 'ß', 'ss'),
+    '0@41!35$7', 'oaaiiesst'), '[^a-z ]', '', 'g'), '(.)\1+', '\1', 'g');
+$f$;
+create or replace function public.ps_name_bad(t text) returns boolean
+language sql immutable set search_path = public as $f$
+  with s as (select public.ps_simplify(t) as simple),
+       j as (select simple, replace(simple, ' ', '') as joined from s)
+  select exists (select 1 from j, unnest(array['arschloch','arschgeige','arschgesicht','wichser','wixer','wichs','hurensohn',
+      'hurenkind','fotze','schlampe','missgeburt','mistgeburt','spast','schwuchtel','nutte','fick','bastard','drecksau',
+      'kanake','neger','nigger','nigga','scheisse','scheiss','kacke','pisser','spacko','behindert','vollidiot','hitler','nazi',
+      'siegheil','fuck','shit','bitch','cunt','whore','slut','fagot','retard','asshole','dickhead','motherf','pussy','penis',
+      'vagina','porn','dildo','wanker','twat','bollocks']) w where position(public.ps_simplify(w) in j.joined) > 0)
+  or exists (select 1 from j, unnest(string_to_array(j.simple, ' ') || j.joined) x
+      where x = any (select public.ps_simplify(w) from unnest(array['arsch','hure','sau','depp','idiot','opfer','mongo',
+        'penner','dick','cock','ass','fag','kkk','sex']) w));
+$f$;
+revoke execute on function public.ps_simplify(text) from public, anon, authenticated;
+revoke execute on function public.ps_name_bad(text) from public, anon, authenticated;
+
 -- Punkte melden (neuer Spieler oder Update). Unplausible Sprünge werden gekappt.
 create or replace function public.submit_score(
   p_player uuid, p_secret text, p_name text,
@@ -45,7 +68,6 @@ declare
   ohash  text;
   maxdps double precision;
 begin
-  if char_length(n) < 2 then raise exception 'Name zu kurz'; end if;
   if char_length(coalesce(p_secret, '')) < 20 then raise exception 'Ungültiger Schlüssel'; end if;
   if p_stage is null or p_stage < 1 or p_dps is null or p_dps < 0 or p_prestige is null or p_prestige < 0 then
     raise exception 'Ungültige Werte';
@@ -54,6 +76,9 @@ begin
   select * into r from public.leaderboard where player_id = p_player;
 
   if not found then
+    -- Name nur beim Anlegen prüfen; danach ist er fest
+    if char_length(n) < 2 then raise exception 'Name zu kurz'; end if;
+    if public.ps_name_bad(p_name) or public.ps_name_bad(n) then raise exception 'Name nicht erlaubt'; end if;
     -- Neue Spieler: höchstens 5 pro Internetanschluss und Tag (gegen Massen-Fake-Einträge)
     -- cf-connecting-ip setzt Cloudflare selbst (nicht fälschbar); x-forwarded-for nur als Ersatz
     ip := split_part(coalesce(current_setting('request.headers', true)::json ->> 'cf-connecting-ip',
@@ -83,8 +108,8 @@ begin
   -- Schaden pro Sekunde muss zur Stufe passen (höchstens 1000 Gegnerleben pro Sekunde)
   maxdps := 12 * power(1.35, least(stage, 2000) - 1) * 1000;
 
+  -- Der Name ist fest: Updates ändern ihn nicht
   update public.leaderboard set
-    name       = n,
     max_stage  = stage,
     dps        = least(p_dps, maxdps),
     prestige   = greatest(r.prestige, prest),
