@@ -28,6 +28,10 @@ const BOSS_EVERY = 5;            // jede 5. Stufe ist ein Boss
 const MONSTERS_PER_CHEST = 25;
 const MAX_OFFLINE_S = 86400;     // Offline-Gold höchstens 24 h
 const LOOT_DROP_CHANCE = 0.04;   // 4 % Chance auf Beute pro Monster
+// Truhen-Gegner (Typ "Mimik"): mehr Gold und öfter Ausrüstung
+const MIMIC_GOLD_MULT = 5;
+const MIMIC_LOOT_CHANCE = 0.15;
+const isMimic = (m) => m?.type === "Mimik";
 const PRESTIGE_STAGES = 20;      // je 20 Stufen ein Sternenkern
 
 const RARITY = {
@@ -427,6 +431,17 @@ const EXTRA_MONSTERS = [
   ["infernodrache", "INFERNO-DRACHE", "Drache", "ember"],
   ["leereauge", "LEERE-AUGE", "Krake", "void"],
   ["obsidiangolem", "OBSIDIAN-GOLEM", "Golem", "ember"],
+  // ---- Welle 4 ----
+  ["taucherkrabbe", "TAUCHER-KRABBE", "Krabbe", "scrap"],
+  ["flatterauge", "FLATTER-AUGE", "Auge", "void"],
+  ["fresspflanze", "FRESS-PFLANZE", "Pflanze", "jungle"],
+  ["magmawicht", "MAGMA-WICHT", "Golem", "ember"],
+  ["piratengeist", "PIRATEN-GEIST", "Geist", "frost"],
+  ["uhrwerkkaefer", "UHRWERK-KÄFER", "Maschine", "scrap"],
+  ["waldkobold", "WALD-KOBOLD", "Kobold", "jungle"],
+  ["frostechse", "FROST-ECHSE", "Drache", "frost"],
+  ["schatzmimik", "SCHATZ-MIMIK", "Mimik", "desert"],
+  ["kaktusspaeher", "KAKTUS-SPÄHER", "Pflanze", "desert"],
 ];
 
 const BOSSES = [
@@ -1050,13 +1065,13 @@ function randomItem(s, rarity) {
 const bossGems = (stage) => Math.min(250, 30 + Math.floor(stage / BOSS_EVERY) * 5);
 
 /** Beute nach einem Kill: jeder Boss gibt zufällige Beute, normale Gegner zu 4 % */
-function rollLoot(s, boss) {
+function rollLoot(s, boss, mimic = false) {
   if (boss) {
     const gems = { kind: "gems", amount: bossGems(s.stage), name: `${bossGems(s.stage)} Gems` };
     if (Math.random() < BOSS_GEM_CHANCE) return gems;
     return randomItem(s, rollRarity(BOSS_ODDS)) || randomItem(s) || gems;
   }
-  if (Math.random() >= LOOT_DROP_CHANCE) return null;
+  if (Math.random() >= (mimic ? MIMIC_LOOT_CHANCE : LOOT_DROP_CHANCE)) return null;
   return randomItem(s);
 }
 
@@ -1222,14 +1237,16 @@ function autoHit(amount, source) {
 function killMonster() {
   if (UI.dead) return;
   const boss = bossFor(S.stage);
-  const effect = burstFor(boss, monsterFor(S.stage, S.kills));
-  const gold = Math.floor(monsterGold(S.stage, isElite(S.stage, S.kills)) * bonuses(S).goldMult);
+  const monster = monsterFor(S.stage, S.kills);
+  const effect = burstFor(boss, monster);
+  const mimic = !boss && isMimic(monster);
+  const gold = Math.floor(monsterGold(S.stage, isElite(S.stage, S.kills)) * bonuses(S).goldMult * (mimic ? MIMIC_GOLD_MULT : 1));
   UI.dead = true;
   UI.generation++;
   UI.bossAttack = null;
   Sound.play(boss ? "boss" : "kill", biomeFor(S.stage).tone);
 
-  const loot = rollLoot(S, boss);
+  const loot = rollLoot(S, boss, mimic);
   let next = {
     ...S, hp: 0, gold: S.gold + gold,
     totalKills: S.totalKills + 1,
@@ -1569,7 +1586,7 @@ function renderScene() {
   // Monster
   el.bossTag.hidden = !boss;
   el.monName.textContent = boss ? boss.name : monster.name;
-  el.monInfo.textContent = `${biome.name} · ${elite ? "ELITE" : boss ? boss.type : monster.type} · Lv. ${S.stage}`;
+  el.monInfo.textContent = `${biome.name} · ${elite ? "ELITE" : boss ? boss.type : isMimic(monster) ? "SCHATZ!" : monster.type} · Lv. ${S.stage}`;
   el.hpText.textContent = `${fmt(Math.max(0, S.hp))} / ${fmt(maxHp)}`;
   el.hpBar.style.width = `${Math.max(0, Math.min(100, (S.hp / maxHp) * 100))}%`;
   el.bossRow.hidden = !boss;
