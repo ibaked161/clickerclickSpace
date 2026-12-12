@@ -386,9 +386,13 @@ textarea:focus { box-shadow: inset 0 0 0 1px var(--accent); }
   .mon-img.boss { width: 288px; height: 288px; }
 }
 @media (min-width: 1024px) {
-  .layout { flex-direction: row; }
-  .panel { width: 390px; flex-shrink: 0; }
-  .scene, .scene-content { min-height: 640px; }
+  /* Am PC: Spiel füllt genau das Fenster, die lange Liste scrollt im Panel statt das Spiel zu strecken */
+  #app { height: 100vh; height: 100dvh; }
+  .layout { flex-direction: row; min-height: 0; }
+  .panel { width: 390px; flex-shrink: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .scene { min-height: 0; }
+  .scene, .scene-content { height: 100%; }
+  .scene-content { min-height: 0; }
   .hero-wrap { width: 256px; height: 288px; }
   .hero-img { width: 224px; height: 224px; }
   .pet-wrap { left: 176px; }
