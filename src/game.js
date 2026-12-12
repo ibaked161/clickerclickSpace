@@ -111,7 +111,17 @@ const WEAPONS = [
   { id: "urkanone", name: "Ur-Kanone", cost: 1400000000000, dmgMult: 18.4, critAdd: 15, rarity: "orange", pattern: "orb", shot: "c-accent" },
   { id: "pumpgun", name: "Pump-Gun", cost: 2700000000000, dmgMult: 18.9, critDmgAdd: 3.33, rarity: "orange", pattern: "spread", shot: "c-crit" },
   { id: "photonenpistole", name: "Photonen-Pistole", cost: 5200000000000, dmgMult: 19.5, goldMult: 2.45, rarity: "orange", pattern: "beam", shot: "c-accent" },
-  { id: "sturmkanone", name: "Sturm-Kanone", cost: 9800000000000, dmgMult: 20.0, critAdd: 16, rarity: "orange", pattern: "burst", shot: "c-crit" },
+  { id: "sturmkanone", name: "Sturm-Kanone", cost: 9800000000000, dmgMult: 20.0, critAdd: 16, rarity: "orange", pattern: "burst", shot: "c-crit" },  // ---- Shop-Erweiterung 3 (Endspiel, ab 18 Billionen Gold) ----
+  { id: "lavaaxt", name: "Lava-Axtkanone", cost: 18600000000000, dmgMult: 20.6, critDmgAdd: 3.5, rarity: "orange", pattern: "orb", shot: "c-crit" },
+  { id: "mondsichel", name: "Mondsichel-Blaster", cost: 35000000000000, dmgMult: 21.2, critAdd: 17, rarity: "orange", pattern: "beam", shot: "c-magic" },
+  { id: "morgenstern", name: "Morgenstern-Kanone", cost: 66000000000000, dmgMult: 21.7, goldMult: 2.6, rarity: "orange", pattern: "orb", shot: "c-gold" },
+  { id: "drachenpistole", name: "Jadedrachen-Pistole", cost: 125000000000000, dmgMult: 22.3, critAdd: 12, critDmgAdd: 1.5, rarity: "orange", pattern: "bolt", shot: "c-accent" },
+  { id: "kreissaege", name: "Dampf-Kreissäge", cost: 240000000000000, dmgMult: 22.8, goldMult: 2.75, rarity: "orange", pattern: "spread", shot: "c-gold" },
+  { id: "korallenharpune", name: "Korallen-Harpune", cost: 450000000000000, dmgMult: 23.4, critDmgAdd: 3.8, rarity: "orange", pattern: "bolt", shot: "c-accent" },
+  { id: "skarabaeus", name: "Skarabäus-Blitzer", cost: 860000000000000, dmgMult: 23.9, critAdd: 18, rarity: "orange", pattern: "beam", shot: "c-gold" },
+  { id: "totenkopfkanone", name: "Seelenschädel-Kanone", cost: 1600000000000000, dmgMult: 24.5, critDmgAdd: 2.5, goldMult: 1.8, rarity: "orange", pattern: "orb", shot: "c-hp" },
+  { id: "teslaklaue", name: "Tesla-Klaue", cost: 3100000000000000, dmgMult: 25.0, goldMult: 2.9, rarity: "orange", pattern: "beam", shot: "c-accent" },
+  { id: "drachenfluegel", name: "Blutdrachen-Schwinge", cost: 5900000000000000, dmgMult: 25.6, critAdd: 14, critDmgAdd: 2, rarity: "orange", pattern: "burst", shot: "c-crit" },
 ];
 
 const PATTERN_LABEL = { bolt: "Einzelschuss", burst: "3er-Salve", spread: "5 Schrotkugeln", beam: "Strahl", orb: "Energiekugel" };
