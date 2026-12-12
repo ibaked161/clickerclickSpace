@@ -669,6 +669,8 @@ const petDamage = (s, p) =>
 
 /** Zahlen kurz schreiben: 1.2K, 35M … */
 function fmt(n) {
+  n = Number(n);
+  if (!Number.isFinite(n) || n < 0) return "0";
   if (n < 1000) return String(Math.floor(n));
   const units = ["K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"];
   if (n >= 1e36) return n.toExponential(1).replace("+", "");  // jenseits von Dc: 1.2e37
@@ -718,7 +720,7 @@ const Online = {
       await this.rpc("submit_score", { p_player: me.id, p_secret: me.secret, p_name: me.name,
         p_stage: st.stage, p_dps: st.dps, p_prestige: st.prestige });
       this.error = "";
-    } catch (e) { this.error = String(e.message || e); }
+    } catch (e) { this.error = String(e.message || e).slice(0, 80); }
   },
 
   async refresh() {
@@ -730,7 +732,11 @@ const Online = {
         this.rpc("get_top", { p_limit: 50 }),
         S.online ? this.rpc("get_rank", { p_player: S.online.id }) : Promise.resolve(null),
       ]);
-      this.top = top || []; this.rank = rank; this.lastFetch = Date.now();
+      // Antwort des Servers nie blind vertrauen: nur erwartete Felder und Typen übernehmen
+      this.top = (Array.isArray(top) ? top : []).slice(0, 100).map((r) => ({
+        name: String(r?.name ?? "?").slice(0, 16), max_stage: Number(r?.max_stage) || 0,
+        dps: Number(r?.dps) || 0, prestige: Number(r?.prestige) || 0 }));
+      this.rank = Number.isInteger(rank) ? rank : null; this.lastFetch = Date.now();
       if (!this.error) this.error = "";
     } catch (e) {
       this.error = navigator.onLine ? "Rangliste gerade nicht erreichbar" : "Keine Internetverbindung";
@@ -1606,8 +1612,8 @@ function leaderRows(list, myRank) {
     return `<div class="card row ${mine ? "sel" : ""}" ${mine ? 'style="background:#55caf426"' : ""}>
       <span class="pixel t10 ${i < 3 ? "gold" : "dim"}" style="width:40px">#${i + 1}</span>
       <span class="grow ink" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</span>
-      ${p.prestige ? `<span class="magic" style="font-size:15px">✧${p.prestige}</span>` : ""}
-      <span class="accent" style="font-size:16px">Stufe ${p.max_stage}</span>
+      ${Number(p.prestige) > 0 ? `<span class="magic" style="font-size:15px">✧${fmt(p.prestige)}</span>` : ""}
+      <span class="accent" style="font-size:16px">Stufe ${fmt(p.max_stage)}</span>
       <span class="dim" style="font-size:16px;width:60px;text-align:right">${fmt(p.dps)}/s</span>
     </div>`;
   }).join("");

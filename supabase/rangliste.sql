@@ -15,11 +15,15 @@ create table if not exists public.leaderboard (
   dps         double precision not null default 0,
   prestige    integer not null default 0,
   created_at  timestamptz not null default now(),
-  updated_at  timestamptz not null default now()
+  updated_at  timestamptz not null default now(),
+  origin_hash text                                 -- Hash der IP (nur für Anmelde-Limit, nie lesbar)
 );
+alter table public.leaderboard add column if not exists origin_hash text;
+create index if not exists leaderboard_origin_idx on public.leaderboard (origin_hash, created_at);
 
 -- Zeilensicherheit an, ohne Regeln: niemand kommt direkt an die Tabelle
 alter table public.leaderboard enable row level security;
+revoke all on public.leaderboard from anon, authenticated;   -- auch kein TRUNCATE o. Ä.
 create index if not exists leaderboard_rank_idx on public.leaderboard (max_stage desc, dps desc);
 
 -- Punkte melden (neuer Spieler oder Update). Unplausible Sprünge werden gekappt.
@@ -33,10 +37,13 @@ as $$
 declare
   r      public.leaderboard;
   h      text := encode(extensions.digest(coalesce(p_secret, ''), 'sha256'), 'hex');
-  n      text := trim(left(regexp_replace(coalesce(p_name, ''), '[^[:alnum:] _.!?ÄÖÜäöüß-]', '', 'g'), 16));
+  n      text := left(trim(regexp_replace(regexp_replace(coalesce(p_name, ''), '[^[:alnum:] _.!?ÄÖÜäöüß-]', '', 'g'), '\s+', ' ', 'g')), 16);
   secs   double precision;
   stage  integer;
   prest  integer;
+  ip     text;
+  ohash  text;
+  maxdps double precision;
 begin
   if char_length(n) < 2 then raise exception 'Name zu kurz'; end if;
   if char_length(coalesce(p_secret, '')) < 20 then raise exception 'Ungültiger Schlüssel'; end if;
@@ -47,8 +54,19 @@ begin
   select * into r from public.leaderboard where player_id = p_player;
 
   if not found then
-    insert into public.leaderboard (player_id, secret_hash, name, max_stage, dps, prestige)
-    values (p_player, h, n, least(p_stage, 1000), least(p_dps, 1e60), least(p_prestige, 100));
+    -- Neue Spieler: höchstens 5 pro Internetanschluss und Tag (gegen Massen-Fake-Einträge)
+    -- cf-connecting-ip setzt Cloudflare selbst (nicht fälschbar); x-forwarded-for nur als Ersatz
+    ip := split_part(coalesce(current_setting('request.headers', true)::json ->> 'cf-connecting-ip',
+                              current_setting('request.headers', true)::json ->> 'x-forwarded-for', ''), ',', 1);
+    ohash := encode(extensions.digest('pixel-slay:' || trim(ip), 'sha256'), 'hex');
+    if trim(ip) <> '' and (select count(*) from public.leaderboard
+        where origin_hash = ohash and created_at > now() - interval '1 day') >= 5 then
+      raise exception 'Zu viele neue Spieler von diesem Anschluss';
+    end if;
+    -- Start-Werte begrenzen: wer neu einsteigt, steigt von hier aus mit der Zeit weiter auf
+    stage := least(p_stage, 50);
+    insert into public.leaderboard (player_id, secret_hash, name, max_stage, dps, prestige, origin_hash)
+    values (p_player, h, n, stage, least(p_dps, 12 * power(1.35, least(stage, 2000) - 1) * 1000), least(p_prestige, 2), ohash);
     return;
   end if;
 
@@ -61,10 +79,14 @@ begin
   stage := least(p_stage, r.max_stage + 5 + floor(secs / 4)::integer);
   prest := least(p_prestige, r.prestige + 1 + floor(secs / 60)::integer);
 
+  stage := greatest(r.max_stage, stage);
+  -- Schaden pro Sekunde muss zur Stufe passen (höchstens 1000 Gegnerleben pro Sekunde)
+  maxdps := 12 * power(1.35, least(stage, 2000) - 1) * 1000;
+
   update public.leaderboard set
     name       = n,
-    max_stage  = greatest(r.max_stage, stage),
-    dps        = least(p_dps, 1e60),
+    max_stage  = stage,
+    dps        = least(p_dps, maxdps),
     prestige   = greatest(r.prestige, prest),
     updated_at = now()
   where player_id = p_player;
