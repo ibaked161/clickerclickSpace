@@ -1092,6 +1092,7 @@ function autoHit(amount, source) {
 function killMonster() {
   if (UI.dead) return;
   const boss = bossFor(S.stage);
+  const effect = burstFor(boss, monsterFor(S.stage, S.kills));
   const gold = Math.floor(monsterGold(S.stage, isElite(S.stage, S.kills)) * bonuses(S).goldMult);
   UI.dead = true;
   UI.generation++;
@@ -1120,7 +1121,7 @@ function killMonster() {
   }
   setState(track(next, boss ? "boss" : "kill"));
   for (let i = 0; i < 3; i++) fx.float(38 + Math.random() * 24, 46 + Math.random() * 10, `+${fmt(gold)}`, "coin");
-  fx.death(!!boss);
+  fx.death(!!boss, effect);
 
   // Nach kurzer Pause: nächstes Monster bzw. nächste Stufe
   const epoch = UI.epoch;
@@ -1316,17 +1317,10 @@ const fx = {
     });
   },
 
-  death(isBoss) {
-    const n = isBoss ? 44 : 20, p = biomeFor(S.stage).particle;
-    let html = `<div>${isBoss ? '<span class="shockwave"></span>' : ""}`;
-    for (let i = 0; i < n; i++) {
-      const ang = (i / n) * Math.PI * 2 + (i % 3) * 0.2;
-      const r = (isBoss ? 140 : 80) + ((i * 29) % (isBoss ? 120 : 60));
-      const size = (isBoss ? 7 : 5) + (i % 4) * 2;
-      const color = i % 3 === 0 ? "p-gold" : i % 3 === 1 ? `p-${p}` : "p-ember";
-      html += `<span class="death-particle ${color}" style="width:${size}px;height:${size}px;--dx:${Math.cos(ang) * r}px;--dy:${Math.sin(ang) * r}px;animation-delay:${(i % 5) * 15}ms"></span>`;
-    }
-    spawn(el.deathFx, html + "</div>", 900);
+  /** Gegner zerplatzt: Sprite-Animation passend zum Gegnertyp (Schleim, Explosion oder Blut) + Goldregen */
+  death(isBoss, effect) {
+    const size = Math.round(el.monImg.getBoundingClientRect().width * (isBoss ? 1.35 : 1.25)) || 220;
+    spawn(el.deathFx, `<div>${isBoss ? '<span class="shockwave"></span>' : ""}<span class="burst" style="width:${size}px;height:${size}px;background-image:url(${img("burst-" + effect)})"></span></div>`, 900);
     let gold = "<div>";
     for (let i = 0, m = isBoss ? 24 : 12; i < m; i++) {
       gold += `<span class="gold-piece" style="left:${35 + ((i * 17) % 35)}%;--dx:${(i % 2 ? 1 : -1) * (30 + i * 11)}px;--dy:${80 + i * 9}px;animation-delay:${(i % 5) * 30}ms"></span>`;
@@ -1334,6 +1328,17 @@ const fx = {
     spawn(el.sceneFx, gold + "</div>", 900);
   },
 };
+
+/** Welcher Zerplatz-Effekt zu welchem Gegnertyp passt */
+const BURST_BY_TYPE = {
+  schleim: ["Slime", "Pflanze", "Pilz", "Insekt", "Virus", "Qualle", "Larve", "Krake"],
+  feuer: ["Roboter", "Drohne", "Maschine", "Golem", "Elementar", "Artefakt", "Raumschiff", "Energie", "Kristall", "Geist", "Mimik"],
+};
+function burstFor(boss, monster) {
+  if (boss) return "feuer";
+  for (const [fx, types] of Object.entries(BURST_BY_TYPE)) if (types.includes(monster.type)) return fx;
+  return "blut";
+}
 
 const bannerTimers = new Map();
 function showBanner(node, html, ms) {
