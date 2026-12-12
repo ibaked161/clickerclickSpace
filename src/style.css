@@ -238,6 +238,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .p-snow { background: var(--ink); color: var(--ink); }
 .p-ember { background: var(--crit); color: var(--crit); }
 .p-spark { background: var(--magic); color: var(--magic); }
+.p-sand { background: #e7c27a; color: #e7c27a; }
 .p-gold { background: var(--gold); }
 
 .death-fx { position: absolute; left: 50%; top: 50%; z-index: 30; pointer-events: none; }

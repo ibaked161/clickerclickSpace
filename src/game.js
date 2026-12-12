@@ -461,23 +461,41 @@ const BOSSES = [
 
 // Welten wechseln alle 5 Stufen; dieselben Bilder werden per Farbfilter umgefärbt
 const BIOMES = [
-  { id: "jungle", name: "SMARAGD-DSCHUNGEL", sceneFilter: "none", monsterFilter: "none", grassFilter: "brightness(1.4) saturate(0.8)", particle: "leaf", tone: 440,
+  { id: "jungle", name: "SMARAGD-DSCHUNGEL", bg: "bg", sceneFilter: "none", monsterFilter: "none", grassFilter: "brightness(1.4) saturate(0.8)", particle: "leaf", tone: 440,
     monsterNames: ["MOOS-SPROSS", "WISP-WICHTEL", "PILZ-PUMMEL", "MINI-DRACHO"],
     monsters: ["slime", "moospilz", "wisp", "helmschleim", "shroom", "dracho"] },
-  { id: "frost", name: "FROSTGIPFEL", sceneFilter: "hue-rotate(150deg) saturate(0.65) brightness(1.12)", monsterFilter: "hue-rotate(150deg) saturate(0.9)", grassFilter: "hue-rotate(60deg) saturate(0.3) brightness(1.7)", particle: "snow", tone: 523,
+  { id: "frost", name: "FROSTGIPFEL", bg: "bg", sceneFilter: "hue-rotate(150deg) saturate(0.65) brightness(1.12)", monsterFilter: "hue-rotate(150deg) saturate(0.9)", grassFilter: "hue-rotate(60deg) saturate(0.3) brightness(1.7)", particle: "snow", tone: 523,
     monsterNames: ["EIS-GLIBBER", "FROST-SPUK", "SCHNEE-PILZ", "KRISTALL-DRACHO"],
     monsters: ["slime", "grille", "wisp", "larve", "shroom", "panzerkaefer", "dracho"] },
-  { id: "ember", name: "GLUTWÜSTE", sceneFilter: "hue-rotate(-70deg) saturate(1.35) brightness(0.95)", monsterFilter: "hue-rotate(-90deg) saturate(1.3)", grassFilter: "hue-rotate(-110deg) saturate(1.1) brightness(0.9)", particle: "ember", tone: 330,
+  { id: "ember", name: "GLUTWÜSTE", bg: "bg-lavaschmiede", sceneFilter: "none", monsterFilter: "hue-rotate(-90deg) saturate(1.3)", grassFilter: "brightness(0.35) sepia(1) hue-rotate(-25deg) saturate(2.2)", particle: "ember", tone: 330,
     monsterNames: ["LAVA-KLECKS", "ASCHE-GEIST", "GLUT-PILZ", "MAGMA-DRACHO"],
     monsters: ["slime", "rostkaefer", "wisp", "schrottbot", "shroom", "dracho"] },
-  { id: "void", name: "LEERE-NEBEL", sceneFilter: "hue-rotate(210deg) saturate(1.2) brightness(0.78)", monsterFilter: "hue-rotate(230deg) saturate(1.4)", grassFilter: "hue-rotate(140deg) saturate(1.1) brightness(0.75)", particle: "spark", tone: 262,
+  { id: "void", name: "LEERE-NEBEL", bg: "bg-pilztempel", sceneFilter: "none", monsterFilter: "hue-rotate(230deg) saturate(1.4)", grassFilter: "hue-rotate(10deg) saturate(0.9) brightness(0.8)", particle: "spark", tone: 262,
     monsterNames: ["NEBEL-SCHLEIM", "SCHATTEN-WISP", "STERN-PILZ", "LEERE-DRACHO"],
     monsters: ["slime", "kern", "wisp", "drohne", "shroom", "sporenspinne", "dracho"] },
+  { id: "scrap", name: "SCHROTTWERK", bg: "bg-fabrik", sceneFilter: "none", monsterFilter: "none", grassFilter: "sepia(0.7) saturate(0.6) brightness(0.75)", particle: "ember", tone: 294,
+    monsterNames: [], monsters: [] },
+  { id: "desert", name: "WÜSTENRUINEN", bg: "bg-wuestenruinen", sceneFilter: "none", monsterFilter: "none", grassFilter: "sepia(0.9) saturate(1.3) hue-rotate(-10deg) brightness(1.05)", particle: "sand", tone: 349,
+    monsterNames: [], monsters: [] },
 ];
+/** Gegner, die in eine der neuen Welten umziehen (Technik → Schrottwerk, Wüstenwesen → Wüstenruinen) */
+const MOVE_TO = {
+  scrap: ["bombenbot", "ringdrohne", "klingendroide", "waechterkugel", "minisonde", "spaehauge", "laeufermech", "schrottbot", "rostkaefer",
+          "eisenkeiler", "kanonenkrabbe", "krabbelmech", "laserspinne", "uhrwerkeule", "uhrwerkspinne", "drohne", "waechtersatellit", "miniufo"],
+  desert: ["kaktusbeisser", "lavaskorpion", "sandwurm", "minotaurus", "schildkrieger", "felsbrocken", "pyramidenauge", "knochenkaefer",
+           "steingargoyle", "sonnenauge", "schaedelkrieger", "runengolem", "flammenstier", "knochenspinne"],
+};
 // Erweiterte Gegner in MONSTERS eintragen und gleichmäßig in die Liste ihrer Welt mischen
 for (const [id, name, type, biome] of EXTRA_MONSTERS) {
   MONSTERS[id] = { type, img: "mon-" + id, name };
   BIOMES.find((b) => b.id === biome).monsters.push(id);
+}
+for (const [target, ids] of Object.entries(MOVE_TO)) {
+  for (const id of ids) {
+    if (!MONSTERS[id]) continue;
+    for (const b of BIOMES) b.monsters = b.monsters.filter((x) => x !== id);
+    BIOMES.find((b) => b.id === target).monsters.push(id);
+  }
 }
 
 const UPGRADES = [
@@ -547,7 +565,24 @@ const WHEEL = [
 
 const isBossStage = (stage) => stage % BOSS_EVERY === 0;
 const isElite = (stage, kills) => !isBossStage(stage) && kills === KILLS_PER_STAGE - 1;
-const bossFor = (stage) => (isBossStage(stage) ? BOSSES[(stage / BOSS_EVERY - 1) % BOSSES.length] : null);
+/** Jeder Boss gehört zu einer Welt; auf jeder Boss-Stufe kommt der nächste Boss dieser Welt */
+const BOSS_WORLD = {
+  jungle: ["slime-titan", "spore-colossus", "sporenaltvater", "sumpfkrokodil", "koenigsmantis", "hydra"],
+  frost: ["storm-ghost", "frostlich", "kristallpaladin", "eistitan", "sturmkoloss", "knochendrache"],
+  ember: ["dragon-queen", "magma-golem", "vulkangolem", "hoellenritter"],
+  void: ["xeno-hunter", "auge-der-leere", "spinnenmatriarchin", "fleischkoloss", "kettensensenmann", "nachtgargoyle"],
+  scrap: ["rust-colossus", "bohrschlange", "dampfkathedrale", "messingkoloss", "schrottkrabbe", "kriegsmech"],
+  desert: ["drill-worm", "ruinenwaechter", "chimaera", "minotaurusfuerst", "gefallenerengel"],
+};
+const BOSS_TYPE = { jungle: "Dschungelboss", frost: "Frostboss", ember: "Glutboss", void: "Leereboss", scrap: "Schrottboss", desert: "Wüstenboss" };
+const BOSSES_BY_WORLD = Object.fromEntries(Object.entries(BOSS_WORLD).map(([w, ids]) =>
+  [w, ids.map((id) => BOSSES.find((b) => b.id === id)).filter(Boolean).map((b) => ((b.type = BOSS_TYPE[w]), b))]));
+function bossFor(stage) {
+  if (!isBossStage(stage)) return null;
+  const n = stage / BOSS_EVERY - 1;                       // 0 = erster Boss
+  const world = BIOMES[n % BIOMES.length].id, list = BOSSES_BY_WORLD[world];
+  return list[Math.floor(n / BIOMES.length) % list.length];
+}
 /** Welcher normale Gegner gerade dran ist: wechselt mit jedem Kill durch die Liste der Welt */
 function monsterFor(stage, kills) {
   const biome = biomeFor(stage), id = biome.monsters[((stage - 1) * KILLS_PER_STAGE + kills) % biome.monsters.length];
@@ -1327,6 +1362,7 @@ function renderScene() {
 
   if (lastBiome !== biome.id) {
     lastBiome = biome.id;
+    el.sceneBg.style.backgroundImage = `url(${img(biome.bg)})`;
     el.sceneBg.style.filter = biome.sceneFilter;
     el.grass.style.filter = biome.grassFilter;
     const fall = biome.particle === "ember" || biome.particle === "spark" ? "rise" : "fall";
@@ -1786,7 +1822,6 @@ function init() {
 
   prepareImages();
   loadFonts();
-  el.sceneBg.style.backgroundImage = `url(${img("bg")})`;
   el.grass.style.backgroundImage = `url(${img("grass")})`;
   el.settingsBtn.innerHTML = ICONS.settings;
 
