@@ -347,7 +347,6 @@ const EXTRA_MONSTERS = [
   ["flammenstier", "FLAMMEN-STIER", "Bestie", "ember"],
   ["waechterkugel", "WÄCHTER-KUGEL", "Drohne", "frost"],
   ["rankenbestie", "RANKEN-BESTIE", "Pflanze", "jungle"],
-  ["eisgolem", "EIS-GOLEM", "Golem", "frost"],
   ["fliegenpilz", "FLIEGENPILZ", "Pilz", "jungle"],
   ["lavadaemon", "LAVA-DÄMON", "Dämon", "ember"],
   ["fresspflanze", "FRESS-PFLANZE", "Pflanze", "jungle"],
