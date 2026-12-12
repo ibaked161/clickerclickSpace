@@ -467,15 +467,15 @@ const BIOMES = [
   { id: "frost", name: "FROSTGIPFEL", bg: "bg", sceneFilter: "hue-rotate(150deg) saturate(0.65) brightness(1.12)", monsterFilter: "hue-rotate(150deg) saturate(0.9)", grassFilter: "hue-rotate(60deg) saturate(0.3) brightness(1.7)", particle: "snow", tone: 523,
     monsterNames: ["EIS-GLIBBER", "FROST-SPUK", "SCHNEE-PILZ", "KRISTALL-DRACHO"],
     monsters: ["slime", "grille", "wisp", "larve", "shroom", "panzerkaefer", "dracho"] },
-  { id: "ember", name: "GLUTWÜSTE", bg: "bg-lavaschmiede", sceneFilter: "none", monsterFilter: "hue-rotate(-90deg) saturate(1.3)", grassFilter: "brightness(0.35) sepia(1) hue-rotate(-25deg) saturate(2.2)", particle: "ember", tone: 330,
+  { id: "ember", name: "GLUTWÜSTE", bg: "bg-lavaschmiede", fg: "fg-lava", sceneFilter: "none", monsterFilter: "hue-rotate(-90deg) saturate(1.3)", grassFilter: "brightness(0.35) sepia(1) hue-rotate(-25deg) saturate(2.2)", particle: "ember", tone: 330,
     monsterNames: ["LAVA-KLECKS", "ASCHE-GEIST", "GLUT-PILZ", "MAGMA-DRACHO"],
     monsters: ["slime", "rostkaefer", "wisp", "schrottbot", "shroom", "dracho"] },
-  { id: "void", name: "LEERE-NEBEL", bg: "bg-pilztempel", sceneFilter: "none", monsterFilter: "hue-rotate(230deg) saturate(1.4)", grassFilter: "hue-rotate(10deg) saturate(0.9) brightness(0.8)", particle: "spark", tone: 262,
+  { id: "void", name: "LEERE-NEBEL", bg: "bg-pilztempel", fg: "fg-pilztempel", sceneFilter: "none", monsterFilter: "hue-rotate(230deg) saturate(1.4)", grassFilter: "hue-rotate(10deg) saturate(0.9) brightness(0.8)", particle: "spark", tone: 262,
     monsterNames: ["NEBEL-SCHLEIM", "SCHATTEN-WISP", "STERN-PILZ", "LEERE-DRACHO"],
     monsters: ["slime", "kern", "wisp", "drohne", "shroom", "sporenspinne", "dracho"] },
-  { id: "scrap", name: "SCHROTTWERK", bg: "bg-fabrik", sceneFilter: "none", monsterFilter: "none", grassFilter: "sepia(0.7) saturate(0.6) brightness(0.75)", particle: "ember", tone: 294,
+  { id: "scrap", name: "SCHROTTWERK", bg: "bg-fabrik", fg: "fg-schrott", sceneFilter: "none", monsterFilter: "none", grassFilter: "sepia(0.7) saturate(0.6) brightness(0.75)", particle: "ember", tone: 294,
     monsterNames: [], monsters: [] },
-  { id: "desert", name: "WÜSTENRUINEN", bg: "bg-wuestenruinen", sceneFilter: "none", monsterFilter: "none", grassFilter: "sepia(0.9) saturate(1.3) hue-rotate(-10deg) brightness(1.05)", particle: "sand", tone: 349,
+  { id: "desert", name: "WÜSTENRUINEN", bg: "bg-wuestenruinen", fg: "fg-wueste", sceneFilter: "none", monsterFilter: "none", grassFilter: "sepia(0.9) saturate(1.3) hue-rotate(-10deg) brightness(1.05)", particle: "sand", tone: 349,
     monsterNames: [], monsters: [] },
 ];
 /** Gegner, die in eine der neuen Welten umziehen (Technik → Schrottwerk, Wüstenwesen → Wüstenruinen) */
@@ -1363,8 +1363,11 @@ function renderScene() {
   if (lastBiome !== biome.id) {
     lastBiome = biome.id;
     el.sceneBg.style.backgroundImage = `url(${img(biome.bg)})`;
+    // Vordergrund: eigener Streifen der Welt oder das eingefärbte Standard-Gras
+    el.grass.style.backgroundImage = `url(${img(biome.fg || "grass")})`;
+    el.grass.classList.toggle("fg-scene", !!biome.fg);
     el.sceneBg.style.filter = biome.sceneFilter;
-    el.grass.style.filter = biome.grassFilter;
+    el.grass.style.filter = biome.fg ? "none" : biome.grassFilter;
     const fall = biome.particle === "ember" || biome.particle === "spark" ? "rise" : "fall";
     let html = "";
     for (let i = 0; i < 18; i++) {

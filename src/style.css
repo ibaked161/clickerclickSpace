@@ -170,6 +170,11 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
   image-rendering: pixelated;
 }
 
+/* Eigener Vordergrund einer Welt: ein breites Bild statt wiederholtem Gras */
+.grass.fg-scene {
+  height: 34%; background-repeat: no-repeat; background-size: 100% auto; background-position: center bottom;
+  image-rendering: auto;
+}
 /* Inhalt über der Szene */
 .scene-content {
   position: relative; display: flex; flex-direction: column; justify-content: space-between;
