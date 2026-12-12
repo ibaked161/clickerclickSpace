@@ -21,6 +21,7 @@ Läuft komplett im Browser und am Handy. Du kannst auch einfach `index.html` her
 - **Ausrüstung:** 61 Waffen mit Schussmustern und Effekten (Schaden, Krit-Chance, Krit-Schaden, Gold), 100 Rüstungen, die das Aussehen des Helden ändern, und 29 Pets mit eigenen Effekten (bis zu 2 gleichzeitig)
 - **Fortschritt:** Upgrades, Auto-Klinge, Offline-Gold, Erfolge und Prestige mit Sternenkernen
 - **Täglich:** Tagesgeschenke, Quests, Glücksrad und Beutetruhen
+- **Sterne:** Doppelte aus Truhen, von Bossen und Monstern werten Waffen, Rüstungen und Pets auf (bis ★5, je Stern +25 % auf alle Werte)
 - **Skins** für Held, Waffe und Pet
 
 ## Projektaufbau

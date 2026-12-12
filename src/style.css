@@ -59,6 +59,8 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 
+.stars { color: var(--gold); font-size: 14px; letter-spacing: 1px; }
+
 /* Seltenheit */
 .r-green { color: var(--hp); }   .rb-green { background: #4ad4961a; }   .rr-green { box-shadow: inset 0 0 0 1px #4ad49699; }
 .r-blue { color: var(--accent); } .rb-blue { background: #55caf41a; }  .rr-blue { box-shadow: inset 0 0 0 1px #55caf499; }

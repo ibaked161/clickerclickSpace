@@ -76,6 +76,8 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 
+.stars { color: var(--gold); font-size: 14px; letter-spacing: 1px; }
+
 /* Seltenheit */
 .r-green { color: var(--hp); }   .rb-green { background: #4ad4961a; }   .rr-green { box-shadow: inset 0 0 0 1px #4ad49699; }
 .r-blue { color: var(--accent); } .rb-blue { background: #55caf41a; }  .rr-blue { box-shadow: inset 0 0 0 1px #55caf499; }
@@ -1193,12 +1195,42 @@ const armorById = (id) => ARMORS.find((a) => a.id === id) ?? ARMORS[0];
 const petById = (id) => PETS.find((p) => p.id === id) ?? null;
 const skinById = (id) => SKINS.find((k) => k.id === id) ?? null;
 
-/** Die ausgerüsteten Pets (0, 1 oder 2) – Platz 1 = s.pet, Platz 2 = s.pet2 */
-const equippedPets = (s) => [s.pet, s.pet2].map(petById).filter(Boolean);
+/* ---------- Sterne: Doppelte werten ein Teil auf (★1 bis ★5, je Stern +25 % auf alle Werte) ---------- */
+const MAX_STARS = 5;
+const STAR_BONUS = 0.25;
+const OWNED_LIST = { weapon: "weapons", armor: "armors", pet: "pets" };
+const ITEM_LIST = { weapon: WEAPONS, armor: ARMORS, pet: PETS };
+const starsOf = (s, kind, id) => Math.max(1, Math.min(MAX_STARS, Math.floor(Number(s.stars?.[kind + ":" + id]) || 1)));
+const starMult = (stars) => 1 + STAR_BONUS * (stars - 1);
+const starText = (n) => "★".repeat(n) + "☆".repeat(MAX_STARS - n);
+const isMaxed = (s, kind, id) => s[OWNED_LIST[kind]].includes(id) && starsOf(s, kind, id) >= MAX_STARS;
+/** Ein Teil mit seinen Sternen verstärkt: Multiplikatoren wachsen um ihren Bonusanteil, Zuschläge wachsen direkt */
+function withStars(s, kind, item) {
+  if (!item) return item;
+  const m = starMult(starsOf(s, kind, item.id));
+  if (m === 1) return item;
+  const grow = (v) => (v == null ? v : 1 + (v - 1) * m);
+  const out = { ...item, goldMult: grow(item.goldMult), critAdd: item.critAdd && item.critAdd * m, critDmgAdd: item.critDmgAdd && item.critDmgAdd * m };
+  if (kind === "weapon") out.dmgMult = item.dmgMult * m;
+  else out.dmgMult = grow(item.dmgMult);
+  if (kind === "pet") out.attackShare = item.attackShare * m;
+  return out;
+}
+/** Teil geben: neu freischalten oder einen Stern dazu. Gibt { save, isNew, stars } zurück, oder null wenn schon ★5 */
+function grantItem(s, kind, id) {
+  const list = OWNED_LIST[kind];
+  if (!s[list].includes(id)) return { save: { ...s, [list]: [...s[list], id] }, isNew: true, stars: 1 };
+  const st = starsOf(s, kind, id);
+  if (st >= MAX_STARS) return null;
+  return { save: { ...s, stars: { ...(s.stars || {}), [kind + ":" + id]: st + 1 } }, isNew: false, stars: st + 1 };
+}
+
+/** Die ausgerüsteten Pets (0, 1 oder 2) – Platz 1 = s.pet, Platz 2 = s.pet2 – inklusive Sterne */
+const equippedPets = (s) => [s.pet, s.pet2].map(petById).filter(Boolean).map((p) => withStars(s, "pet", p));
 
 /** Gesamtboni aus Waffe, Rüstung, beiden Pets und Prestige */
 function bonuses(s) {
-  const w = weaponById(s.weapon), a = armorById(s.armor), pets = equippedPets(s), pm = prestigeMult(s);
+  const w = withStars(s, "weapon", weaponById(s.weapon)), a = withStars(s, "armor", armorById(s.armor)), pets = equippedPets(s), pm = prestigeMult(s);
   const prod = (key) => pets.reduce((m, p) => m * (p[key] ?? 1), 1);
   const sum = (key) => pets.reduce((n, p) => n + (p[key] ?? 0), 0);
   return {
@@ -1209,7 +1241,7 @@ function bonuses(s) {
   };
 }
 const petDamage = (s, p) =>
-  p ? Math.max(1, Math.round(tapDamage(s.dmgLvl) * bonuses(s).dmgMult * p.attackShare)) : 0;
+  p ? Math.max(1, Math.round(tapDamage(s.dmgLvl) * bonuses(s).dmgMult * withStars(s, "pet", p).attackShare)) : 0;
 
 /** Zahlen kurz schreiben: 1.2K, 35M … */
 function fmt(n) {
@@ -1234,7 +1266,7 @@ function newGame() {
     gems: 0, lastOnline: 0, achievementTiers: {}, cosmetics: [],
     heroSkin: "none", weaponSkin: "none", petSkin: "none", sound: true,
     weapons: ["blaster"], armors: ["vest"], pets: [],
-    weapon: "blaster", armor: "vest", pet: null, pet2: null, farmBoss: null,
+    weapon: "blaster", armor: "vest", pet: null, pet2: null, farmBoss: null, stars: {},
   };
 }
 
@@ -1243,7 +1275,7 @@ function sanitize(raw) {
   const d = newGame();
   if (!raw || typeof raw !== "object") return d;
   const s = { ...d, ...raw };
-  const known = (list, ids) => (Array.isArray(ids) ? ids.filter((id) => list.some((x) => x.id === id)) : []);
+  const known = (list, ids) => (Array.isArray(ids) ? [...new Set(ids)].filter((id) => list.some((x) => x.id === id)) : []);
   s.stage = Math.max(1, Math.floor(Number(s.stage)) || 1);
   s.weapons = known(WEAPONS, s.weapons); if (!s.weapons.length) s.weapons = [...d.weapons];
   s.armors = known(ARMORS, s.armors);    if (!s.armors.length) s.armors = [...d.armors];
@@ -1253,6 +1285,13 @@ function sanitize(raw) {
   if (s.pet && !s.pets.includes(s.pet)) s.pet = null;
   if (!s.pet2 || !s.pets.includes(s.pet2) || s.pet2 === s.pet) s.pet2 = null;
   if (!s.pet && s.pet2) { s.pet = s.pet2; s.pet2 = null; }
+  // Sterne: nur gültige Einträge (Teil vorhanden, 2–5)
+  const stars = {};
+  if (s.stars && typeof s.stars === "object") for (const [k, v] of Object.entries(s.stars)) {
+    const [kind, id] = k.split(":"), n = Math.floor(Number(v));
+    if (OWNED_LIST[kind] && s[OWNED_LIST[kind]].includes(id) && n >= 2) stars[k] = Math.min(MAX_STARS, n);
+  }
+  s.stars = stars;
   // Farm-Modus nur gültig, wenn ein Boss vor uns liegt
   s.farmBoss = Number.isInteger(s.farmBoss) && isBossStage(s.farmBoss) && s.farmBoss > s.stage ? s.farmBoss : null;
   s.kills = Math.max(0, Math.min(KILLS_PER_STAGE - 1, Math.floor(Number(s.kills)) || 0));
@@ -1401,20 +1440,18 @@ function openChest(s) {
   // Seltenheit auswürfeln
   let roll = Math.random() * 100, rarity = "orange";
   for (const o of CHEST_ODDS) { if (roll < o.chance) { rarity = o.rarity; break; } roll -= o.chance; }
-  // Noch nicht besessene Ausrüstung dieser Seltenheit (ohne Bossbeute)
-  const pool = [
-    ...WEAPONS.filter((x) => !x.bossId && x.rarity === rarity && !s.weapons.includes(x.id)).map((x) => ({ ...x, list: "weapons", kind: "weapon" })),
-    ...ARMORS.filter((x) => !x.bossId && x.rarity === rarity && !s.armors.includes(x.id)).map((x) => ({ ...x, list: "armors", kind: "armor" })),
-    ...PETS.filter((x) => !x.bossId && x.rarity === rarity && !s.pets.includes(x.id)).map((x) => ({ ...x, list: "pets", kind: "pet" })),
-  ];
+  // Alle Teile dieser Seltenheit (ohne Bossbeute), die noch nicht ★5 sind: neue werden freigeschaltet, doppelte bekommen einen Stern
+  const pool = Object.entries(ITEM_LIST).flatMap(([kind, list]) =>
+    list.filter((x) => !x.bossId && x.rarity === rarity && !isMaxed(s, kind, x.id)).map((x) => ({ kind, id: x.id, name: x.name })));
   const pick = pool[Math.floor(Math.random() * pool.length)];
   if (!pick) {
     const gems = CHEST_DUPLICATE_GEMS[rarity];
     return { save: { ...s, gems: s.gems + gems, engagement: e }, reward: { name: `${gems} Gems`, rarity, gems } };
   }
+  const g = grantItem(s, pick.kind, pick.id);
   return {
-    save: { ...s, [pick.list]: [...s[pick.list], pick.id], engagement: e },
-    reward: { name: pick.name, rarity, kind: pick.kind, id: pick.id },
+    save: { ...g.save, engagement: e },
+    reward: { name: pick.name, rarity, kind: pick.kind, id: pick.id, isNew: g.isNew, stars: g.stars },
   };
 }
 
@@ -1427,7 +1464,7 @@ function ascend(s) {
   return {
     ...s, gold: 0, stage: 1, kills: 0, hp: monsterHp(1),
     dmgLvl: 0, critLvl: 0, critDmgLvl: 0, autoLvl: 0,
-    weapon: "blaster", armor: "vest", pet: null, pet2: null, farmBoss: null,
+    weapon: "blaster", armor: "vest", pet: null, pet2: null, farmBoss: null,   // Sammlung und Sterne bleiben
     lastOnline: Date.now(), engagement: e,
   };
 }
@@ -1456,16 +1493,15 @@ function claimAchievements(s) {
 
 /** Beute nach einem Kill: Boss gibt seine Belohnung (einmalig), sonst 4 % Zufallsdrop */
 function rollLoot(s, boss) {
-  const lists = { weapon: [WEAPONS, "weapons"], armor: [ARMORS, "armors"], pet: [PETS, "pets"] };
   if (boss?.reward.kind === "gems") return { kind: "gems", amount: boss.reward.amount, name: `${boss.reward.amount} Gems` };
   if (boss) {
-    const [list, owned] = lists[boss.reward.kind];
-    const item = list.find((x) => x.id === boss.reward.id);
-    return item && !s[owned].includes(item.id) ? { kind: boss.reward.kind, id: item.id, name: item.name } : null;
+    // Bossbeute: beim ersten Sieg freigeschaltet, bei jedem weiteren Sieg ein Stern (bis ★5)
+    const item = ITEM_LIST[boss.reward.kind].find((x) => x.id === boss.reward.id);
+    return item && !isMaxed(s, boss.reward.kind, item.id) ? { kind: boss.reward.kind, id: item.id, name: item.name } : null;
   }
   if (Math.random() >= LOOT_DROP_CHANCE) return null;
-  const pool = Object.entries(lists).flatMap(([kind, [list, owned]]) =>
-    list.filter((x) => !x.bossId && !s[owned].includes(x.id)).map((x) => ({ kind, id: x.id, name: x.name })));
+  const pool = Object.entries(ITEM_LIST).flatMap(([kind, list]) =>
+    list.filter((x) => !x.bossId && !isMaxed(s, kind, x.id)).map((x) => ({ kind, id: x.id, name: x.name })));
   return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
 }
 
@@ -1644,12 +1680,17 @@ function killMonster() {
     totalGoldEarned: S.totalGoldEarned + gold,
   };
   if (loot) {
+    let label = "BEUTE!", sub = esc(loot.name);
     if (loot.kind === "gems") next.gems += loot.amount;
     else {
-      const list = { weapon: "weapons", armor: "armors", pet: "pets" }[loot.kind];
-      next[list] = [...next[list], loot.id];
+      const g = grantItem(next, loot.kind, loot.id);
+      if (g) {
+        next = g.save;
+        label = g.isNew ? "NEUE BEUTE!" : "AUFGEWERTET!";
+        if (!g.isNew) sub += ` <span class="gold">${starText(g.stars)}</span>`;
+      }
     }
-    showBanner(el.lootBanner, `<div class="loot-banner stage-banner"><div class="pixel t10 gold">BEUTE!</div><div class="ink" style="margin-top:4px">${esc(loot.name)}</div></div>`, 2600);
+    showBanner(el.lootBanner, `<div class="loot-banner stage-banner"><div class="pixel t10 gold">${label}</div><div class="ink" style="margin-top:4px">${sub}</div></div>`, 2600);
   }
   setState(track(next, boss ? "boss" : "kill"));
   for (let i = 0; i < 3; i++) fx.float(38 + Math.random() * 24, 46 + Math.random() * 10, `+${fmt(gold)}`, "coin");
@@ -2053,8 +2094,8 @@ function gearRow(kind, item, owned, equipped, iconHtml, activeLabel = null) {
   return `<button class="item rb-${item.rarity} ${equipped ? "rr-" + item.rarity : ""}" data-action="gear" data-kind="${kind}" data-arg="${item.id}" ${lootOnly || !usable ? "disabled" : ""}>
     <div class="icon-box">${iconHtml}</div>
     <div class="grow">
-      <div class="row" style="gap:8px;flex-wrap:wrap"><span class="ink">${esc(item.name)}</span><span class="pixel t7 r-${item.rarity}">${RARITY[item.rarity].name}</span></div>
-      <div class="dim" style="font-size:16px;margin-top:4px">${esc(item.desc)}</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><span class="ink">${esc(item.name)}</span><span class="pixel t7 r-${item.rarity}">${RARITY[item.rarity].name}</span>${owned ? `<span class="stars">${starText(starsOf(S, kind, item.id))}</span>` : ""}</div>
+      <div class="dim" style="font-size:16px;margin-top:4px">${esc(item.desc)}${owned && starsOf(S, kind, item.id) > 1 ? ` <span class="gold">· Sterne: +${Math.round((starsOf(S, kind, item.id) - 1) * STAR_BONUS * 100)} % auf alle Werte</span>` : ""}</div>
     </div>
     <div style="font-size:16px;flex-shrink:0;text-align:right">${right}</div>
   </button>`;
@@ -2193,7 +2234,7 @@ const PANELS = {
       <div class="gold" style="font-size:16px">${e.chestProgress}/${MONSTERS_PER_CHEST} bis zur nächsten Truhe</div>
       <div class="pixel t9 dim" style="margin-top:8px">BEUTECHANCEN</div>
       ${CHEST_ODDS.map((o) => `<div class="row between r-${o.rarity}"><span>${RARITY[o.rarity].label}</span><span>${o.chance}%</span></div>`).join("")}
-      <div class="dim" style="font-size:16px">Neue Ausrüstung der gezogenen Seltenheit. Ist sie komplett gesammelt, gibt es 5 / 15 / 40 / 100 Gems. Exklusive Bossbeute bleibt bei Bossen.</div>`;
+      <div class="dim" style="font-size:16px">Du bekommst Ausrüstung oder ein Pet der gezogenen Seltenheit. Neue Teile werden freigeschaltet, doppelte bekommen einen Stern (bis ★5, je Stern +25 % auf alle Werte). Ist alles auf ★5, gibt es 5 / 15 / 40 / 100 Gems. Exklusive Bossbeute bleibt bei Bossen.</div>`;
   },
 
   prestige() {
@@ -2242,7 +2283,8 @@ function renderModal() {
     else if (r.kind === "armor") pic = `<img class="pixelated" src="${img(armorById(r.id).img)}" alt="">`;
     else if (r.kind === "pet") pic = `<img class="pixelated" src="${img(petById(r.id).img)}" alt="">`;
     html = `<div class="pixel t12 gold">TRUHE GEÖFFNET!</div><div class="dim" style="font-size:18px">Deine Beute wurde eingesammelt.</div>
-      <div class="loot-reveal"><div class="loot-glow">${pic}</div><div class="pixel t11 r-${r.rarity}" style="line-height:2">${esc(r.name)}</div></div>
+      <div class="loot-reveal"><div class="loot-glow">${pic}</div><div class="pixel t11 r-${r.rarity}" style="line-height:2">${esc(r.name)}</div>
+        ${r.kind ? `<div class="${r.isNew ? "accent" : "gold"}" style="font-size:20px">${r.isNew ? "NEU FREIGESCHALTET" : `Aufgewertet: ${starText(r.stars)} (+${Math.round((r.stars - 1) * STAR_BONUS * 100)} %)`}</div>` : ""}</div>
       <button class="btn" data-action="closeModal">Weiter</button>`;
   } else if (m.type === "prestige") {
     html = `<div class="pixel t12 gold">AUFSTIEG BESTÄTIGEN</div>
