@@ -58,7 +58,7 @@ const WEAPONS = [
   { id: "tesla",   name: "Tesla-Spule",         desc: "Blitzstrahl · ×5.5 Schaden",            cost: 180000,dmgMult: 5.5, rarity: "red",    pattern: "beam",   shot: "c-accent" },
   { id: "phoenix", name: "Phönix-Kanone",       desc: "Feuerkugel · ×9 Schaden · seltene Beute", cost: null, dmgMult: 9, rarity: "orange", pattern: "orb",    shot: "c-gold" },
   { id: "void",    name: "Leere-Zerstörer",     desc: "×7 Schaden · seltene Beute",            cost: null,  dmgMult: 7,   rarity: "orange", pattern: "orb",    shot: "c-magic" },
-  { id: "vine",    name: "Titanen-Ranke",       desc: "×3.2 Schaden · Bossbeute",              cost: null,  dmgMult: 3.2, rarity: "blue",   pattern: "burst",  shot: "c-hp", bossId: "slime-titan" },
+  { id: "vine",    name: "Titanen-Ranke",       desc: "×3.2 Schaden · seltene Beute",              cost: null,  dmgMult: 3.2, rarity: "blue",   pattern: "burst",  shot: "c-hp", bossId: "slime-titan" },
 
   // ---- Waffen-Erweiterung: Effekte = critAdd (Krit-Chance in %), critDmgAdd (+× Krit-Schaden), goldMult (Gold-Faktor) ----
   { id: "spaeher",        name: "Späher-Pistole",         cost: 200,     dmgMult: 1.3, critAdd: 3,                   rarity: "green",  pattern: "bolt",   shot: "c-hp" },
@@ -123,8 +123,7 @@ function weaponDesc(w) {
   if (w.critAdd) parts.push(`+${w.critAdd}% Krit-Chance`);
   if (w.critDmgAdd) parts.push(`+${w.critDmgAdd}× Krit-Schaden`);
   if (w.goldMult) parts.push(`+${Math.round((w.goldMult - 1) * 100)}% Gold`);
-  if (w.bossId) parts.push(`Beute: ${BOSS_NAMES[w.bossId]}`);
-  else if (w.cost === null) parts.push("seltene Truhenbeute");
+  if (w.cost === null) parts.push("seltene Beute");
   return parts.join(" · ");
 }
 WEAPONS.forEach((w) => { if (!w.desc) w.desc = weaponDesc(w); });
@@ -244,7 +243,7 @@ function armorDesc(a) {
   if (a.dmgMult && a.dmgMult !== 1) parts.push(`+${Math.round((a.dmgMult - 1) * 100)}% Schaden`);
   if (a.critAdd) parts.push(`+${a.critAdd}% Krit-Chance`);
   if (a.critDmgAdd) parts.push(`+${a.critDmgAdd}× Krit-Schaden`);
-  if (a.cost === null && !a.bossId) parts.push("seltene Truhenbeute");
+  if (a.cost === null) parts.push("seltene Beute");
   return parts.join(" · ");
 }
 ARMORS.forEach((a) => { if (!a.desc) a.desc = armorDesc(a); });
@@ -291,8 +290,7 @@ function petDesc(p) {
   if (p.critAdd) parts.push(`+${p.critAdd}% Krit-Chance`);
   if (p.critDmgAdd) parts.push(`+${p.critDmgAdd}× Krit-Schaden`);
   if (p.goldMult && p.goldMult !== 1) parts.push(`+${Math.round((p.goldMult - 1) * 100)}% Gold`);
-  if (p.bossId) parts.push(`Beute: ${BOSS_NAMES[p.bossId]}`);
-  else if (p.cost === null) parts.push("seltene Truhenbeute");
+  if (p.cost === null) parts.push("seltene Beute");
   return parts.join(" · ");
 }
 PETS.forEach((p) => { if (!p.desc) p.desc = petDesc(p); });
@@ -542,6 +540,12 @@ const CHEST_ODDS = [
   { rarity: "red", chance: 10 },   { rarity: "orange", chance: 2 },
 ];
 const CHEST_DUPLICATE_GEMS = { green: 5, blue: 15, red: 40, orange: 100 };
+// Bosse: jedes Mal zufällige Beute – meist ein Teil (bessere Chancen als Truhen), manchmal Gems
+const BOSS_ODDS = [
+  { rarity: "green", chance: 20 }, { rarity: "blue", chance: 40 },
+  { rarity: "red", chance: 28 },   { rarity: "orange", chance: 12 },
+];
+const BOSS_GEM_CHANCE = 0.2;
 const DAILY_GIFTS = [5, 8, 10, 12, 15, 20, 30];  // Gems für Tag 1–7
 const DAILY_QUESTS = [
   { id: "taps",   name: "100 Treffer landen",  goal: 100, gems: 10 },
@@ -933,12 +937,9 @@ function openChest(s) {
   if (!e.chests) return { save: s, reward: null };
   e.chests--;
   // Seltenheit auswürfeln
-  let roll = Math.random() * 100, rarity = "orange";
-  for (const o of CHEST_ODDS) { if (roll < o.chance) { rarity = o.rarity; break; } roll -= o.chance; }
-  // Alle Teile dieser Seltenheit (ohne Bossbeute), die noch nicht ★5 sind: neue werden freigeschaltet, doppelte bekommen einen Stern
-  const pool = Object.entries(ITEM_LIST).flatMap(([kind, list]) =>
-    list.filter((x) => !x.bossId && x.rarity === rarity && !isMaxed(s, kind, x.id)).map((x) => ({ kind, id: x.id, name: x.name })));
-  const pick = pool[Math.floor(Math.random() * pool.length)];
+  const rarity = rollRarity(CHEST_ODDS);
+  // Neue Teile werden freigeschaltet, doppelte bekommen einen Stern
+  const pick = randomItem(s, rarity);
   if (!pick) {
     const gems = CHEST_DUPLICATE_GEMS[rarity];
     return { save: { ...s, gems: s.gems + gems, engagement: e }, reward: { name: `${gems} Gems`, rarity, gems } };
@@ -986,18 +987,28 @@ function claimAchievements(s) {
   return { ...s, achievementTiers: tiers, gems: s.gems + gems };
 }
 
-/** Beute nach einem Kill: Boss gibt seine Belohnung (einmalig), sonst 4 % Zufallsdrop */
+function rollRarity(odds) {
+  let roll = Math.random() * 100;
+  for (const o of odds) { if (roll < o.chance) return o.rarity; roll -= o.chance; }
+  return odds[odds.length - 1].rarity;
+}
+/** Zufälliges Teil (Waffe, Rüstung oder Pet), das noch nicht ★5 ist – optional nur einer Seltenheit */
+function randomItem(s, rarity) {
+  const pool = Object.entries(ITEM_LIST).flatMap(([kind, list]) =>
+    list.filter((x) => (!rarity || x.rarity === rarity) && !isMaxed(s, kind, x.id)).map((x) => ({ kind, id: x.id, name: x.name })));
+  return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+}
+const bossGems = (stage) => Math.min(250, 30 + Math.floor(stage / BOSS_EVERY) * 5);
+
+/** Beute nach einem Kill: jeder Boss gibt zufällige Beute, normale Gegner zu 4 % */
 function rollLoot(s, boss) {
-  if (boss?.reward.kind === "gems") return { kind: "gems", amount: boss.reward.amount, name: `${boss.reward.amount} Gems` };
   if (boss) {
-    // Bossbeute: beim ersten Sieg freigeschaltet, bei jedem weiteren Sieg ein Stern (bis ★5)
-    const item = ITEM_LIST[boss.reward.kind].find((x) => x.id === boss.reward.id);
-    return item && !isMaxed(s, boss.reward.kind, item.id) ? { kind: boss.reward.kind, id: item.id, name: item.name } : null;
+    const gems = { kind: "gems", amount: bossGems(s.stage), name: `${bossGems(s.stage)} Gems` };
+    if (Math.random() < BOSS_GEM_CHANCE) return gems;
+    return randomItem(s, rollRarity(BOSS_ODDS)) || randomItem(s) || gems;
   }
   if (Math.random() >= LOOT_DROP_CHANCE) return null;
-  const pool = Object.entries(ITEM_LIST).flatMap(([kind, list]) =>
-    list.filter((x) => !x.bossId && !isMaxed(s, kind, x.id)).map((x) => ({ kind, id: x.id, name: x.name })));
-  return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+  return randomItem(s);
 }
 
 /* =========================================================
@@ -1763,7 +1774,7 @@ const PANELS = {
       <div class="gold" style="font-size:16px">${e.chestProgress}/${MONSTERS_PER_CHEST} bis zur nächsten Truhe</div>
       <div class="pixel t9 dim" style="margin-top:8px">BEUTECHANCEN</div>
       ${CHEST_ODDS.map((o) => `<div class="row between r-${o.rarity}"><span>${RARITY[o.rarity].label}</span><span>${o.chance}%</span></div>`).join("")}
-      <div class="dim" style="font-size:16px">Du bekommst Ausrüstung oder ein Pet der gezogenen Seltenheit. Neue Teile werden freigeschaltet, doppelte bekommen einen Stern (bis ★5, je Stern +25 % auf alle Werte). Ist alles auf ★5, gibt es 5 / 15 / 40 / 100 Gems. Exklusive Bossbeute bleibt bei Bossen.</div>`;
+      <div class="dim" style="font-size:16px">Du bekommst Ausrüstung oder ein Pet der gezogenen Seltenheit. Neue Teile werden freigeschaltet, doppelte bekommen einen Stern (bis ★5, je Stern +25 % auf alle Werte). Ist alles auf ★5, gibt es 5 / 15 / 40 / 100 Gems.</div>`;
   },
 
   prestige() {
