@@ -114,8 +114,14 @@ as $$
   select 1 + count(*)::integer
   from public.leaderboard o, public.leaderboard me
   where me.player_id = p_player
-    and (o.max_stage > me.max_stage or (o.max_stage = me.max_stage and o.dps > me.dps));
+    and (o.max_stage > me.max_stage or (o.max_stage = me.max_stage and o.dps > me.dps))
+  having exists (select 1 from public.leaderboard where player_id = p_player);   -- unbekannt -> null
 $$;
+
+-- Nur die Spiel-Rollen dürfen die Funktionen aufrufen
+revoke execute on function public.submit_score(uuid, text, text, integer, double precision, integer) from public;
+revoke execute on function public.get_top(integer) from public;
+revoke execute on function public.get_rank(uuid) from public;
 
 grant execute on function public.submit_score(uuid, text, text, integer, double precision, integer) to anon, authenticated;
 grant execute on function public.get_top(integer) to anon, authenticated;
