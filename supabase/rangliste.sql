@@ -24,6 +24,7 @@ create index if not exists leaderboard_origin_idx on public.leaderboard (origin_
 -- Zeilensicherheit an, ohne Regeln: niemand kommt direkt an die Tabelle
 alter table public.leaderboard enable row level security;
 revoke all on public.leaderboard from anon, authenticated;   -- auch kein TRUNCATE o. Ä.
+create index if not exists leaderboard_name_lower_idx on public.leaderboard (lower(name));
 create index if not exists leaderboard_rank_idx on public.leaderboard (max_stage desc, dps desc);
 
 -- Namensfilter (Deutsch/Englisch), gleiche Liste wie im Spiel
@@ -79,6 +80,11 @@ begin
     -- Name nur beim Anlegen prüfen; danach ist er fest
     if char_length(n) < 2 then raise exception 'Name zu kurz'; end if;
     if public.ps_name_bad(p_name) or public.ps_name_bad(n) then raise exception 'Name nicht erlaubt'; end if;
+    -- Jeder Name nur einmal (Groß-/Kleinschreibung egal); Sperre verhindert gleichzeitige Doppel-Anmeldung
+    perform pg_advisory_xact_lock(hashtext('pixel-slay-name:' || lower(n)));
+    if exists (select 1 from public.leaderboard where lower(name) = lower(n)) then
+      raise exception 'Name schon vergeben';
+    end if;
     -- Neue Spieler: höchstens 5 pro Internetanschluss und Tag (gegen Massen-Fake-Einträge)
     -- cf-connecting-ip setzt Cloudflare selbst (nicht fälschbar); x-forwarded-for nur als Ersatz
     ip := split_part(coalesce(current_setting('request.headers', true)::json ->> 'cf-connecting-ip',

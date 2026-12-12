@@ -1292,6 +1292,7 @@ function simplifyName(t) {
     .replace(/[5$]/g, "s").replace(/7/g, "t").replace(/[^a-z ]/g, "").replace(/(.)\1+/g, "$1");
 }
 const BAD_PARTS_S = BAD_PARTS.map(simplifyName), BAD_WORDS_S = BAD_WORDS.map(simplifyName);
+const nameError = (m) => /vergeben/.test(m) ? "Dieser Name ist schon vergeben" : /erlaubt/.test(m) ? "Dieser Name ist nicht erlaubt" : String(m).slice(0, 60);
 function nameProblem(name) {
   const n = String(name || "").trim();
   if (n.length < 2) return "Bitte mindestens 2 Zeichen eingeben";
@@ -1331,6 +1332,15 @@ const Online = {
     return { stage: s.maxStage, dps: Math.round(autoDps(s) + pets), prestige: engagement(s).prestige };
   },
 
+  /** Name wurde offline gewählt und vom Server später abgelehnt (vergeben/gesperrt): neu wählen lassen */
+  nameRejected(message) {
+    if (!/Name/.test(message) || !S.online) return false;
+    UI.nameNote = nameError(message);
+    setState({ ...S, online: null });
+    saveGame();
+    return true;
+  },
+
   async submit(force = false) {
     const me = S.online;
     if (!me || !navigator.onLine) return;
@@ -1341,7 +1351,10 @@ const Online = {
       await this.rpc("submit_score", { p_player: me.id, p_secret: me.secret, p_name: me.name,
         p_stage: st.stage, p_dps: st.dps, p_prestige: st.prestige });
       this.error = "";
-    } catch (e) { this.error = String(e.message || e).slice(0, 80); }
+    } catch (e) {
+      if (this.nameRejected(String(e.message))) { requestRender(); return; }
+      this.error = String(e.message || e).slice(0, 80);
+    }
   },
 
   async refresh() {
@@ -2445,7 +2458,7 @@ function renderModal() {
     html = `<div class="pixel t12 gold">WIE HEISST DU?</div>
       <div class="dim" style="font-size:18px">Wähle deinen Spielernamen für die Online-Rangliste (2–16 Zeichen). <b class="ink">Der Name kann später nicht mehr geändert werden.</b></div>
       <input id="nameInput" class="text-input" maxlength="16" placeholder="Dein Spielername" autocomplete="off" autocapitalize="off" enterkeyhint="done">
-      <div id="nameMsg" class="crit center" style="font-size:16px;min-height:18px"></div>
+      <div id="nameMsg" class="crit center" style="font-size:16px;min-height:18px">${esc(UI.nameNote || "")}</div>
       <button class="btn" id="nameBtn" data-action="chooseName">Los geht's</button>`;
   } else if (m.type === "prestige") {
     html = `<div class="pixel t12 gold">AUFSTIEG BESTÄTIGEN</div>
@@ -2553,11 +2566,11 @@ const ACTIONS = {
         Online.lastSubmit = Date.now();
       } catch (e) {
         // Vom Server abgelehnter Name: neu wählen. Andere Fehler (Netz, Limit): trotzdem weiterspielen, Meldung folgt später.
-        if (/Name/.test(e.message)) { msg.textContent = /erlaubt/.test(e.message) ? "Dieser Name ist nicht erlaubt" : e.message.slice(0, 60);
+        if (/Name/.test(e.message)) { msg.textContent = nameError(e.message);
           btn.disabled = false; btn.textContent = "Los geht's"; return; }
       }
     }
-    UI.modal = null;
+    UI.modal = null; UI.nameNote = "";
     setState({ ...S, online: me });
     saveGame();
     Online.refresh();
