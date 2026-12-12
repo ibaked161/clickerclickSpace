@@ -1224,7 +1224,8 @@ function onTap(clientX, clientY) {
     if (part <= 0) return;
     const hit = () => {
       if (UI.dead || UI.generation !== gen) return;
-      fx.float(px + angle * 0.6, py + (weapon.pattern === "burst" ? i * 5 : 0), fmt(part), isCrit ? "crit" : "dmg");
+      // Eine Zahl pro Tipp (Gesamtschaden), nicht eine pro Kugel – sonst entsteht eine lange Zahlenreihe
+      if (i === 0) fx.float(px, py, fmt(dmg), isCrit ? "crit" : "dmg");
       fx.monsterHit();
       dealDamage(part);
     };
