@@ -480,6 +480,17 @@ const BOSSES = [
   { id: "kriegsmech", name: "KRIEGS-MECH", type: "Glutboss", img: "boss-kriegsmech", attack: "RAKETEN-HAGEL", attackEveryMs: 4680, telegraphMs: 2180, interruptHits: 17, reward: { kind: "gems", amount: 165 } },
   { id: "gefallenerengel", name: "GEFALLENER ENGEL", type: "Leereboss", img: "boss-gefallenerengel", attack: "HEILIGES FEUER", attackEveryMs: 4620, telegraphMs: 2170, interruptHits: 17, reward: { kind: "gems", amount: 170 } },
   { id: "minotaurusfuerst", name: "MINOTAURUS-FÜRST", type: "Dschungelboss", img: "boss-minotaurusfuerst", attack: "AXT-WIRBEL", attackEveryMs: 4560, telegraphMs: 2160, interruptHits: 18, reward: { kind: "gems", amount: 175 } },
+  // ---- Welle 4 ----
+  { id: "dreikopfdrache", name: "DREIKOPF-DRACHE", type: "", img: "boss-dreikopfdrache", attack: "FEUER-TRIAS", attackEveryMs: 4500, telegraphMs: 2150, interruptHits: 18, reward: { kind: "gems", amount: 180 } },
+  { id: "dampftitan", name: "DAMPF-TITAN", type: "", img: "boss-dampftitan", attack: "DAMPFHAMMER", attackEveryMs: 4480, telegraphMs: 2150, interruptHits: 19, reward: { kind: "gems", amount: 180 } },
+  { id: "sternenkrake", name: "STERNEN-KRAKE", type: "", img: "boss-sternenkrake", attack: "KOSMOS-GRIFF", attackEveryMs: 4460, telegraphMs: 2140, interruptHits: 19, reward: { kind: "gems", amount: 185 } },
+  { id: "anubis", name: "ANUBIS", type: "", img: "boss-anubis", attack: "TOTENGERICHT", attackEveryMs: 4440, telegraphMs: 2140, interruptHits: 19, reward: { kind: "gems", amount: 185 } },
+  { id: "urwaldriese", name: "URWALD-RIESE", type: "", img: "boss-urwaldriese", attack: "DORNEN-GRIFF", attackEveryMs: 4420, telegraphMs: 2130, interruptHits: 20, reward: { kind: "gems", amount: 190 } },
+  { id: "krakenkapitaen", name: "KRAKEN-KAPITÄN", type: "", img: "boss-krakenkapitaen", attack: "ENTERHAKEN", attackEveryMs: 4400, telegraphMs: 2130, interruptHits: 20, reward: { kind: "gems", amount: 190 } },
+  { id: "frostmech", name: "FROST-MECH", type: "", img: "boss-frostmech", attack: "EIS-SALVE", attackEveryMs: 4380, telegraphMs: 2120, interruptHits: 20, reward: { kind: "gems", amount: 195 } },
+  { id: "daemonenfuerst", name: "DÄMONEN-FÜRST", type: "", img: "boss-daemonenfuerst", attack: "HÖLLENSCHWINGE", attackEveryMs: 4360, telegraphMs: 2120, interruptHits: 21, reward: { kind: "gems", amount: 195 } },
+  { id: "seuchenspinne", name: "SEUCHEN-SPINNE", type: "", img: "boss-seuchenspinne", attack: "GIFT-NETZ", attackEveryMs: 4340, telegraphMs: 2110, interruptHits: 21, reward: { kind: "gems", amount: 200 } },
+  { id: "sonnenseraph", name: "SONNEN-SERAPH", type: "", img: "boss-sonnenseraph", attack: "SONNENSTRAHL", attackEveryMs: 4320, telegraphMs: 2100, interruptHits: 22, reward: { kind: "gems", amount: 200 } },
 ];
 
 // Welten wechseln alle 5 Stufen; dieselben Bilder werden per Farbfilter umgefärbt
@@ -594,12 +605,12 @@ const isBossStage = (stage) => stage % BOSS_EVERY === 0;
 const isElite = (stage, kills) => !isBossStage(stage) && kills === KILLS_PER_STAGE - 1;
 /** Jeder Boss gehört zu einer Welt; auf jeder Boss-Stufe kommt der nächste Boss dieser Welt */
 const BOSS_WORLD = {
-  jungle: ["slime-titan", "spore-colossus", "sporenaltvater", "sumpfkrokodil", "koenigsmantis", "hydra"],
-  frost: ["storm-ghost", "frostlich", "kristallpaladin", "eistitan", "sturmkoloss", "knochendrache"],
-  ember: ["dragon-queen", "magma-golem", "vulkangolem", "hoellenritter"],
-  void: ["xeno-hunter", "auge-der-leere", "spinnenmatriarchin", "fleischkoloss", "kettensensenmann", "nachtgargoyle"],
-  scrap: ["rust-colossus", "bohrschlange", "dampfkathedrale", "messingkoloss", "schrottkrabbe", "kriegsmech"],
-  desert: ["drill-worm", "ruinenwaechter", "chimaera", "minotaurusfuerst", "gefallenerengel"],
+  jungle: ["slime-titan", "spore-colossus", "sporenaltvater", "sumpfkrokodil", "koenigsmantis", "hydra", "urwaldriese", "seuchenspinne"],
+  frost: ["storm-ghost", "frostlich", "kristallpaladin", "eistitan", "sturmkoloss", "knochendrache", "krakenkapitaen", "frostmech"],
+  ember: ["dragon-queen", "magma-golem", "vulkangolem", "hoellenritter", "dreikopfdrache", "daemonenfuerst"],
+  void: ["xeno-hunter", "auge-der-leere", "spinnenmatriarchin", "fleischkoloss", "kettensensenmann", "nachtgargoyle", "sternenkrake"],
+  scrap: ["rust-colossus", "bohrschlange", "dampfkathedrale", "messingkoloss", "schrottkrabbe", "kriegsmech", "dampftitan"],
+  desert: ["drill-worm", "ruinenwaechter", "chimaera", "minotaurusfuerst", "gefallenerengel", "anubis", "sonnenseraph"],
 };
 const BOSS_TYPE = { jungle: "Dschungelboss", frost: "Frostboss", ember: "Glutboss", void: "Leereboss", scrap: "Schrottboss", desert: "Wüstenboss" };
 const BOSSES_BY_WORLD = Object.fromEntries(Object.entries(BOSS_WORLD).map(([w, ids]) =>
