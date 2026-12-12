@@ -22,6 +22,7 @@ Läuft komplett im Browser und am Handy. Du kannst auch einfach `index.html` her
 - **Fortschritt:** Upgrades, Auto-Klinge, Offline-Gold, Erfolge und Prestige mit Sternenkernen
 - **Täglich:** Tagesgeschenke, Quests, Glücksrad und Beutetruhen
 - **Sterne:** Doppelte aus Truhen, von Bossen und Monstern werten Waffen, Rüstungen und Pets auf (bis ★5, je Stern +25 % auf alle Werte)
+- **Online-Rangliste** (Supabase): Spielername wählen, höchste Stufe, Schaden/s und Sternenkerne werden gemeldet
 - **Skins** für Held, Waffe und Pet
 
 ## Projektaufbau
@@ -35,6 +36,7 @@ Läuft komplett im Browser und am Handy. Du kannst auch einfach `index.html` her
 | `assets/images/` | Sprites als WebP |
 | `assets/fonts/` | Pixel-Schriften (Press Start 2P, VT323) |
 | `manifest.webmanifest`, `icon-*.png` | App-Symbol und Einstellungen für den Home-Bildschirm |
+| `supabase/rangliste.sql` | Datenbank-Einrichtung der Online-Rangliste (einmal im Supabase SQL Editor ausführen) |
 | `build.py` | Fügt alles zu `index.html` zusammen |
 
 ## Ändern & bauen

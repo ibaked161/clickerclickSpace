@@ -530,15 +530,13 @@ const SKINS = [
 ];
 const SKIN_SLOT = { hero: "heroSkin", weapon: "weaponSkin", pet: "petSkin" };
 
-// Beispiel-Rangliste (keine Online-Anbindung)
-const LEADERBOARD = [
-  { name: "PixelQueen", stage: 142, dps: 98000 }, { name: "NoScopeNils", stage: 118, dps: 61000 },
-  { name: "SlimeSlayer", stage: 97, dps: 33000 }, { name: "Lena_Laser", stage: 81, dps: 18500 },
-  { name: "BossBuster", stage: 64, dps: 9200 },   { name: "Glubschi4Ever", stage: 47, dps: 3900 },
-  { name: "MoosMax", stage: 33, dps: 1400 },      { name: "TapTapTim", stage: 21, dps: 420 },
-  { name: "Neuling99", stage: 9, dps: 60 },
-];
-
+// Online-Rangliste (Supabase). Der Schlüssel ist öffentlich und darf im Spiel stehen;
+// die Datenbank erlaubt damit nur die geprüften Funktionen submit_score, get_top und get_rank.
+const ONLINE = {
+  url: "https://hkkdukxogzzafrosercd.supabase.co",
+  key: "sb_publishable_OiPAqMuNXvZaOYwuWualEg_NSS3EuMM",
+  submitEveryMs: 60000,
+};
 const CHEST_ODDS = [
   { rarity: "green", chance: 60 }, { rarity: "blue", chance: 28 },
   { rarity: "red", chance: 10 },   { rarity: "orange", chance: 2 },
@@ -680,6 +678,67 @@ function fmt(n) {
 }
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+/* ---------- Online-Rangliste ---------- */
+
+const Online = {
+  top: null, rank: null, loading: false, error: "", lastSubmit: 0, lastFetch: 0,
+
+  async rpc(fn, body) {
+    const res = await fetch(`${ONLINE.url}/rest/v1/rpc/${fn}`, {
+      method: "POST",
+      headers: { apikey: ONLINE.key, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || `Fehler ${res.status}`);
+    const text = await res.text();
+    return text ? JSON.parse(text) : null;
+  },
+
+  /** Zufällige Spieler-ID + geheimer Schlüssel (bleiben im Spielstand, auch beim Export) */
+  newIdentity(name) {
+    const hex = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, "0")).join("");
+    const id = crypto.randomUUID ? crypto.randomUUID()
+      : hex(16).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-4$3-a$4-$5").slice(0, 36);
+    return { id, secret: hex(24), name };
+  },
+
+  /** Was gemeldet wird: höchste Stufe, Schaden pro Sekunde ohne Tippen (Auto-Klinge + Pets), Sternenkerne */
+  stats(s) {
+    const pets = equippedPets(s).reduce((n, p) => n + tapDamage(s.dmgLvl) * bonuses(s).dmgMult * p.attackShare, 0);
+    return { stage: s.maxStage, dps: Math.round(autoDps(s) + pets), prestige: engagement(s).prestige };
+  },
+
+  async submit(force = false) {
+    const me = S.online;
+    if (!me || !navigator.onLine) return;
+    if (!force && Date.now() - this.lastSubmit < ONLINE.submitEveryMs) return;
+    this.lastSubmit = Date.now();
+    const st = this.stats(S);
+    try {
+      await this.rpc("submit_score", { p_player: me.id, p_secret: me.secret, p_name: me.name,
+        p_stage: st.stage, p_dps: st.dps, p_prestige: st.prestige });
+      this.error = "";
+    } catch (e) { this.error = String(e.message || e); }
+  },
+
+  async refresh() {
+    if (this.loading) return;
+    this.loading = true; requestRender();
+    try {
+      if (S.online) await this.submit(true);
+      const [top, rank] = await Promise.all([
+        this.rpc("get_top", { p_limit: 50 }),
+        S.online ? this.rpc("get_rank", { p_player: S.online.id }) : Promise.resolve(null),
+      ]);
+      this.top = top || []; this.rank = rank; this.lastFetch = Date.now();
+      if (!this.error) this.error = "";
+    } catch (e) {
+      this.error = navigator.onLine ? "Rangliste gerade nicht erreichbar" : "Keine Internetverbindung";
+    }
+    this.loading = false; requestRender();
+  },
+};
+
 /* =========================================================
    3. SPIELSTAND
    ========================================================= */
@@ -692,7 +751,7 @@ function newGame() {
     gems: 0, lastOnline: 0, achievementTiers: {}, cosmetics: [],
     heroSkin: "none", weaponSkin: "none", petSkin: "none", sound: true,
     weapons: ["blaster"], armors: ["vest"], pets: [],
-    weapon: "blaster", armor: "vest", pet: null, pet2: null, farmBoss: null, stars: {},
+    weapon: "blaster", armor: "vest", pet: null, pet2: null, farmBoss: null, stars: {}, online: null,
   };
 }
 
@@ -718,6 +777,10 @@ function sanitize(raw) {
     if (OWNED_LIST[kind] && s[OWNED_LIST[kind]].includes(id) && n >= 2) stars[k] = Math.min(MAX_STARS, n);
   }
   s.stars = stars;
+  // Online-Konto: nur gültige Werte übernehmen
+  const o = s.online;
+  s.online = o && typeof o.id === "string" && /^[0-9a-f-]{36}$/i.test(o.id) && typeof o.secret === "string" && o.secret.length >= 20
+    ? { id: o.id, secret: o.secret, name: String(o.name || "Spieler").slice(0, 16) } : null;
   // Farm-Modus nur gültig, wenn ein Boss vor uns liegt
   s.farmBoss = Number.isInteger(s.farmBoss) && isBossStage(s.farmBoss) && s.farmBoss > s.stage ? s.farmBoss : null;
   s.kills = Math.max(0, Math.min(KILLS_PER_STAGE - 1, Math.floor(Number(s.kills)) || 0));
@@ -1006,6 +1069,7 @@ const UI = {                // alles, was nicht gespeichert wird
   wheelSpinning: false,
   dailyMsg: "",
   settingsMsg: "",
+  onlineMsg: "",
 };
 
 /** Spielstand ändern + neu zeichnen + speichern */
@@ -1534,6 +1598,21 @@ function gearRow(kind, item, owned, equipped, iconHtml, activeLabel = null) {
 const weaponIcon = (w, tone, cls = "wpn") =>
   `<img class="${cls} weapon-sprite pixelated ${tone ? "weapon-toned" : ""}" style="--tone:${tone || "var(--accent)"}" src="${img("wpn-" + w.id)}" alt="${esc(w.name)}">`;
 
+/** Zeilen der Rangliste; der eigene Platz wird hervorgehoben */
+function leaderRows(list, myRank) {
+  if (!list.length) return `<div class="dim center">Noch keine Einträge – sei der Erste!</div>`;
+  return list.map((p, i) => {
+    const mine = myRank === i + 1;
+    return `<div class="card row ${mine ? "sel" : ""}" ${mine ? 'style="background:#55caf426"' : ""}>
+      <span class="pixel t10 ${i < 3 ? "gold" : "dim"}" style="width:40px">#${i + 1}</span>
+      <span class="grow ink" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</span>
+      ${p.prestige ? `<span class="magic" style="font-size:15px">✧${p.prestige}</span>` : ""}
+      <span class="accent" style="font-size:16px">Stufe ${p.max_stage}</span>
+      <span class="dim" style="font-size:16px;width:60px;text-align:right">${fmt(p.dps)}/s</span>
+    </div>`;
+  }).join("");
+}
+
 const PANELS = {
   up() {
     const ups = UPGRADES.map((u) => {
@@ -1614,15 +1693,28 @@ const PANELS = {
   },
 
   leaderboard() {
-    const you = { name: "Du", stage: S.maxStage, dps: autoDps(S), you: true };
-    const list = [...LEADERBOARD, you].sort((a, b) => b.stage - a.stage || b.dps - a.dps);
-    return `<div class="dim" style="font-size:16px">Beispiel-Rangliste · Online-Anbindung folgt</div>` +
-      list.map((p, i) => `<div class="card row ${p.you ? "sel" : ""}" ${p.you ? 'style="background:#55caf426"' : ""}>
-        <span class="pixel t10 ${i < 3 ? "gold" : "dim"}" style="width:36px">#${i + 1}</span>
-        <span class="grow ink">${esc(p.name)}</span>
-        <span class="accent" style="font-size:16px">Stufe ${p.stage}</span>
-        <span class="dim" style="font-size:16px;width:64px;text-align:right">${fmt(p.dps)}/s</span>
-      </div>`).join("");
+    const me = S.online;
+    if (!me) {
+      return `<div class="pixel t10 gold">ONLINE-RANGLISTE</div>
+        <div class="dim" style="font-size:18px">Miss dich mit anderen Spielern! Wähle einen Namen (2–16 Zeichen). Gemeldet werden deine höchste Stufe, dein Schaden pro Sekunde (ohne Tippen) und deine Sternenkerne.</div>
+        <input id="onlineName" class="text-input" maxlength="16" placeholder="Dein Spielername" autocomplete="off">
+        <button class="btn" data-action="joinOnline">Mitmachen</button>
+        ${UI.onlineMsg ? `<div class="crit center" style="font-size:16px">${esc(UI.onlineMsg)}</div>` : ""}
+        ${Online.top ? `<div class="pixel t8 dim" style="margin-top:8px">AKTUELLE TOP ${Online.top.length}</div>` + leaderRows(Online.top, null) : ""}`;
+    }
+    const st = Online.stats(S);
+    const status = Online.loading ? "Lädt …" : Online.error ? Online.error
+      : Online.lastFetch ? `Stand ${new Date(Online.lastFetch).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}` : "";
+    return `<div class="row between"><span class="pixel t10 gold">ONLINE-RANGLISTE</span>
+        <button class="btn sm secondary" data-action="refreshOnline" ${Online.loading ? "disabled" : ""}>${ICONS.spin}</button></div>
+      <div class="card sel row between" style="background:#55caf426">
+        <span class="ink">${esc(me.name)}</span>
+        <span class="pixel t10 gold">${Online.rank ? "#" + Online.rank : "–"}</span>
+      </div>
+      <div class="dim" style="font-size:16px">Deine Werte: Stufe ${st.stage} · ${fmt(st.dps)}/s · ✧ ${st.prestige} Sternenkerne · ${esc(status)}</div>
+      ${Online.top ? leaderRows(Online.top, Online.rank) : ""}
+      <div class="row" style="gap:6px;margin-top:6px"><input id="onlineName" class="text-input grow" maxlength="16" placeholder="Neuer Name"><button class="btn sm secondary" data-action="renameOnline">Umbenennen</button></div>
+      ${UI.onlineMsg ? `<div class="accent center" style="font-size:16px">${esc(UI.onlineMsg)}</div>` : ""}`;
   },
 
   daily() {
@@ -1739,6 +1831,7 @@ function render() {
 
 const ACTIONS = {
   tab(id) {
+    if (id === "leaderboard" && Date.now() - Online.lastFetch > 15000) Online.refresh();
     UI.tab = UI.tab === id && id === "settings" ? "up" : id;
     UI.preview = null;
     UI.settingsMsg = "";
@@ -1806,10 +1899,27 @@ const ACTIONS = {
     try { resetFight(importCode(box.value)); UI.settingsMsg = "Spielstand geladen!"; box.value = ""; }
     catch { UI.settingsMsg = "Ungültiger Spielstand-Code"; }
   },
+  joinOnline() {
+    const name = ($("onlineName")?.value || "").trim();
+    if (name.length < 2) { UI.onlineMsg = "Bitte mindestens 2 Zeichen eingeben"; return; }
+    UI.onlineMsg = "";
+    setState({ ...S, online: Online.newIdentity(name.slice(0, 16)) });
+    saveGame();
+    Online.refresh();
+  },
+  renameOnline() {
+    const name = ($("onlineName")?.value || "").trim();
+    if (name.length < 2) { UI.onlineMsg = "Bitte mindestens 2 Zeichen eingeben"; return; }
+    setState({ ...S, online: { ...S.online, name: name.slice(0, 16) } });
+    UI.onlineMsg = "Name geändert";
+    Online.lastSubmit = 0;
+    Online.refresh();
+  },
+  refreshOnline() { Online.refresh(); },
   reset() {
     if (!confirm("Wirklich alles zurücksetzen?")) return;
     UI.modal = null;
-    resetFight(newGame());
+    resetFight({ ...newGame(), online: S.online });   // Online-Konto bleibt
     UI.settingsMsg = "Neues Spiel gestartet";
   },
 };
@@ -1845,7 +1955,7 @@ function bindEvents() {
     document.addEventListener(type, (ev) => ev.preventDefault(), { passive: false });
   }
   document.addEventListener("touchmove", (ev) => { if (ev.touches.length > 1) ev.preventDefault(); }, { passive: false });
-  document.addEventListener("contextmenu", (ev) => { if (ev.target.tagName !== "TEXTAREA") ev.preventDefault(); });
+  document.addEventListener("contextmenu", (ev) => { if (!["TEXTAREA", "INPUT"].includes(ev.target.tagName)) ev.preventDefault(); });
   document.addEventListener("dragstart", (ev) => ev.preventDefault());
   window.addEventListener("pagehide", saveGame);
   document.addEventListener("visibilitychange", () => document.hidden && saveGame());
@@ -1909,6 +2019,9 @@ function init() {
   setTimeout(() => setInterval(() => autoHit(petDamage(S, petById(S.pet2)), "pet2"), PET_INTERVAL_MS), PET_INTERVAL_MS / 2);
   // Sicherheits-Speichern + Countdown im Tages-Tab
   setInterval(() => { saveGame(); }, 5000);
+  // Online-Rangliste: regelmäßig melden (nur wenn mitgemacht wird)
+  setInterval(() => Online.submit(), 15000);
+  setTimeout(() => Online.submit(true), 3000);
   requestPersistentStorage();
   setInterval(() => { if (UI.tab === "daily") requestRender(); }, 1000);
 
