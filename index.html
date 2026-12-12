@@ -2020,6 +2020,24 @@ function renderPanel() {
   patch(el.panel, `<nav class="tabs">${tabs}</nav><div class="col" data-key="tab-${UI.tab}">${body}</div>${footer}`);
 }
 
+/**
+ * Liste mit freigeschalteten Teilen oben: zuerst die ausgerüsteten, dann der Rest deiner Sammlung
+ * (stärkste zuerst), darunter der Shop nach Preis und zum Schluss die Beute-Teile.
+ */
+function ownedFirst(list, ownedIds, equippedIds, rowFn) {
+  const order = { green: 0, blue: 1, red: 2, orange: 3 };
+  const worth = (x) => (x.cost === null ? Infinity : x.cost);
+  const owned = list.filter((x) => ownedIds.includes(x.id)).sort((a, b) =>
+    (equippedIds.indexOf(b.id) >= 0) - (equippedIds.indexOf(a.id) >= 0) ||
+    equippedIds.indexOf(a.id) - equippedIds.indexOf(b.id) ||
+    worth(b) - worth(a) || order[b.rarity] - order[a.rarity]);
+  const rest = list.filter((x) => !ownedIds.includes(x.id)).sort((a, b) =>
+    (a.cost === null) - (b.cost === null) || (a.cost ?? 0) - (b.cost ?? 0) || order[a.rarity] - order[b.rarity]);
+  const head = (t) => `<div class="pixel t8 dim" style="margin-top:6px">${t}</div>`;
+  return head(`FREIGESCHALTET · ${owned.length}/${list.length}`) + owned.map(rowFn).join("") +
+    (rest.length ? head("SHOP & BEUTE") + rest.map(rowFn).join("") : "");
+}
+
 /** Eine Zeile für Waffe, Rüstung oder Pet */
 function gearRow(kind, item, owned, equipped, iconHtml, activeLabel = null) {
   const lootOnly = !owned && item.cost === null;
@@ -2060,21 +2078,16 @@ const PANELS = {
   gear() {
     const sub = [["weapons", `WAFFEN ${S.weapons.length}/${WEAPONS.length}`], ["armors", `RÜSTUNGEN ${S.armors.length}/${ARMORS.length}`]]
       .map(([k, l]) => `<button class="btn sm ${UI.gearTab === k ? "" : "secondary"} pixel" data-action="gearTab" data-arg="${k}">${l}</button>`).join("");
-    // Kaufbare nach Preis, danach Beute-Waffen nach Seltenheit
-    const order = { green: 0, blue: 1, red: 2, orange: 3 };
-    const sorted = (list) => [...list].sort((a, b) =>
-      (a.cost === null) - (b.cost === null) || (a.cost ?? 0) - (b.cost ?? 0) || order[a.rarity] - order[b.rarity]);
     const rows = UI.gearTab === "armors"
-      ? sorted(ARMORS).map((a) => gearRow("armor", a, S.armors.includes(a.id), S.armor === a.id, `<img class="pixelated" src="${img(a.img)}" alt="">`))
-      : sorted(WEAPONS).map((w) => gearRow("weapon", w, S.weapons.includes(w.id), S.weapon === w.id, weaponIcon(w)));
-    return `<div class="grid2">${sub}</div><div class="col" data-key="gear-${UI.gearTab}">${rows.join("")}</div>`;
+      ? ownedFirst(ARMORS, S.armors, [S.armor], (a) => gearRow("armor", a, S.armors.includes(a.id), S.armor === a.id, `<img class="pixelated" src="${img(a.img)}" alt="">`))
+      : ownedFirst(WEAPONS, S.weapons, [S.weapon], (w) => gearRow("weapon", w, S.weapons.includes(w.id), S.weapon === w.id, weaponIcon(w)));
+    return `<div class="grid2">${sub}</div><div class="col" data-key="gear-${UI.gearTab}">${rows}</div>`;
   },
 
   pets() {
-    return `<div class="dim">Bis zu 2 Begleiter kämpfen an deiner Seite. Aktives Pet antippen legt es ab. Sind beide Plätze belegt, ersetzt ein neues Pet das zweite. · ${S.pets.length}/${PETS.length}</div>` +
-      [...PETS].sort((a, b) => (a.cost === null) - (b.cost === null) || (a.cost ?? 0) - (b.cost ?? 0))
-      .map((p) => gearRow("pet", p, S.pets.includes(p.id), S.pet === p.id || S.pet2 === p.id, `<img class="pixelated" src="${img(p.img)}" alt="">`,
-        S.pet === p.id ? "AKTIV 1" : S.pet2 === p.id ? "AKTIV 2" : null)).join("");
+    return `<div class="dim">Bis zu 2 Begleiter kämpfen an deiner Seite. Aktives Pet antippen legt es ab. Sind beide Plätze belegt, ersetzt ein neues Pet das zweite.</div>` +
+      ownedFirst(PETS, S.pets, [S.pet, S.pet2], (p) => gearRow("pet", p, S.pets.includes(p.id), S.pet === p.id || S.pet2 === p.id,
+        `<img class="pixelated" src="${img(p.img)}" alt="">`, S.pet === p.id ? "AKTIV 1" : S.pet2 === p.id ? "AKTIV 2" : null));
   },
 
   achievements() {
