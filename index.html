@@ -189,8 +189,12 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 
 /* Eigener Vordergrund einer Welt: ein breites Bild statt wiederholtem Gras */
 .grass.fg-scene {
-  height: 34%; background-repeat: no-repeat; background-size: 100% auto; background-position: center bottom;
+  /* Höhe folgt dem Bild (Breite × 0,33), aber höchstens 30 % der Szene – so wird oben nichts hart abgeschnitten */
+  height: min(30%, 33cqw); background-repeat: no-repeat; background-size: cover; background-position: center bottom;
   image-rendering: auto;
+  /* Oberkante weich ausblenden, damit der Streifen in den Hintergrund übergeht */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 45%);
+          mask-image: linear-gradient(to bottom, transparent 0, #000 45%);
 }
 /* Inhalt über der Szene */
 .scene-content {
