@@ -641,7 +641,7 @@ const ELITE_HP_MULT = 2.5;       // 5. Gegner jeder Stufe ist ein Elite
 const BOSS_TIME_MS = 30000;      // Zeitlimit für Bosse
 const PET_INTERVAL_MS = 1000;
 const COMBO_WINDOW_MS = 1600;
-const COMBO_HIDDEN = true;      // Combo-Anzeige aus (Zähler läuft weiter, ohne Wirkung)
+const COMBO_HIDDEN = true;      // Combo komplett aus (kein Zähler, keine Anzeige)
 const KILLS_PER_STAGE = 5;
 const BOSS_EVERY = 5;            // jede 5. Stufe ist ein Boss
 const MONSTERS_PER_CHEST = 25;
@@ -2063,7 +2063,7 @@ function onTap(clientX, clientY) {
   if (UI.dead || !UI.loaded) return;
   Sound.unlock();
   const now = Date.now();
-  addCombo(now);
+  if (!COMBO_HIDDEN) addCombo(now);   // Combo vorerst ganz aus
   S = track(S, "tap", now);
 
   // Bossangriff durch schnelles Tippen unterbrechen
