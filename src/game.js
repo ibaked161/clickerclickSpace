@@ -429,7 +429,16 @@ const EXTRA_MONSTERS = [
   ["psiqualle", "PSI-QUALLE", "Qualle", "void"],
   ["lavaschnecke", "LAVA-SCHNECKE", "Schnecke", "ember"],
   ["krokokrieger", "KROKO-KRIEGER", "Echse", "jungle"],
-  ["kuerbisscheuche", "KÜRBIS-SCHEUCHE", "Spuk", "frost"],
+  ["kuerbisscheuche", "KÜRBIS-SCHEUCHE", "Spuk", "frost"],  // ---- Welle 6 ----
+  ["augenufo", "AUGEN-UFO", "Raumschiff", "scrap"],
+  ["hirnlaeufer", "HIRN-LÄUFER", "Maschine", "scrap"],
+  ["grauling", "GRAULING", "Außerirdischer", "void"],
+  ["dornenkaefer", "DORNEN-KÄFER", "Käfer", "desert"],
+  ["knochenwyvern", "KNOCHEN-WYVERN", "Drache", "desert"],
+  ["krabbengolem", "KRABBEN-GOLEM", "Golem", "desert"],
+  ["klingenmantis", "KLINGEN-MANTIS", "Insekt", "jungle"],
+  ["schleimwurm", "SCHLEIM-WURM", "Schleim", "frost"],
+  ["schlundmonster", "SCHLUND-MONSTER", "Bestie", "ember"],
 ];
 
 const BOSSES = [
