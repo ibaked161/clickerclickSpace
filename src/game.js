@@ -414,7 +414,7 @@ const EXTRA_MONSTERS = [
   // ---- Welle 4 ----
   ["taucherkrabbe", "TAUCHER-KRABBE", "Krabbe", "scrap"],
   ["flatterauge", "FLATTER-AUGE", "Auge", "void"],
-  ["fresspflanze", "FRESS-PFLANZE", "Pflanze", "jungle"],
+  ["schnappblume", "SCHNAPP-BLUME", "Pflanze", "jungle"],
   ["magmawicht", "MAGMA-WICHT", "Golem", "ember"],
   ["uhrwerkkaefer", "UHRWERK-KÄFER", "Maschine", "scrap"],
   ["waldkobold", "WALD-KOBOLD", "Kobold", "jungle"],
