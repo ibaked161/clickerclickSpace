@@ -306,15 +306,11 @@ PETS.forEach((p) => { if (!p.desc) p.desc = petDesc(p); });
 
 // Normale Gegner. Ohne "name" werden Bild + Name je Welt umgefärbt (monsterNames der Welt).
 const MONSTERS = {
-  slime:        { type: "Slime",   img: "mon-slime" },
-  wisp:         { type: "Geist",   img: "mon-wisp" },
-  shroom:       { type: "Pilz",    img: "mon-shroom" },
-  dracho:       { type: "Drache",  img: "mon-dracho" },
   rostkaefer:   { type: "Käfer",   img: "mon-rostkaefer",   name: "ROST-KÄFER" },
   schrottbot:   { type: "Roboter", img: "mon-schrottbot",   name: "SCHROTT-BOT" },
   drohne:       { type: "Drohne",  img: "mon-drohne",       name: "SPÄH-DROHNE" },
 };
-const CLASSIC = ["slime", "wisp", "shroom", "dracho"];  // Reihenfolge passt zu monsterNames
+const CLASSIC = [];  // Klassiker (Schleim, Geist, Pilz, Dracho) entfernt
 
 // Gegner-Erweiterung (100 Stück): [id, Name, Typ, Welt]. Bild = assets/images/mon-<id>.webp
 const EXTRA_MONSTERS = [
@@ -468,7 +464,17 @@ const EXTRA_MONSTERS = [
   ["nebelritter", "NEBEL-RITTER", "Untoter", "void"],
   ["nebelqualle", "NEBEL-QUALLE", "Qualle", "void"],
   ["nachtrabe", "NACHT-RABE", "Vogel", "void"],
-  ["runengargoyle", "RUNEN-GARGOYLE", "Golem", "void"],
+  ["runengargoyle", "RUNEN-GARGOYLE", "Golem", "void"],  // ---- Welle 14: gemischt (ersetzt die 4 Klassiker) ----
+  ["samuraikatze", "SAMURAI-KATZE", "Krieger", "ember"],
+  ["punkskelett", "PUNK-SKELETT", "Untoter", "ember"],
+  ["sternenhirsch", "STERNEN-HIRSCH", "Bestie", "void"],
+  ["laternenfisch", "LATERNEN-FISCH", "Bestie", "void"],
+  ["neonchamaeleon", "NEON-CHAMÄLEON", "Echse", "jungle"],
+  ["jaguarkrieger", "JAGUAR-KRIEGER", "Krieger", "jungle"],
+  ["tiefseekrake", "TIEFSEE-KRAKE", "Krake", "scrap"],
+  ["arcadeautomat", "SPIELAUTOMAT", "Maschine", "scrap"],
+  ["messingeule", "MESSING-EULE", "Maschine", "scrap"],
+  ["origamidrache", "ORIGAMI-DRACHE", "Drache", "frost"],
 ];
 
 const BOSSES = [
@@ -527,11 +533,9 @@ const BIOMES = [
   { id: "frost", name: "FROSTGIPFEL", bg: "bg", sceneFilter: "hue-rotate(150deg) saturate(0.65) brightness(1.12)", monsterFilter: "hue-rotate(150deg) saturate(0.9)", grassFilter: "hue-rotate(60deg) saturate(0.3) brightness(1.7)", particle: "snow", tone: 523,
     monsterNames: [], monsters: [] },   // Klassiker entfernt
   { id: "ember", name: "GLUTWÜSTE", bg: "bg-lavaschmiede", fg: "fg-lava", sceneFilter: "none", monsterFilter: "hue-rotate(-90deg) saturate(1.3)", grassFilter: "brightness(0.35) sepia(1) hue-rotate(-25deg) saturate(2.2)", particle: "ember", tone: 330,
-    monsterNames: ["LAVA-KLECKS", "ASCHE-GEIST", "GLUT-PILZ", "MAGMA-DRACHO"],
-    monsters: ["slime", "rostkaefer", "wisp", "schrottbot", "shroom", "dracho"] },
+    monsterNames: [], monsters: ["rostkaefer", "schrottbot"] },
   { id: "void", name: "LEERE-NEBEL", bg: "bg-pilztempel", fg: "fg-pilztempel", sceneFilter: "none", monsterFilter: "hue-rotate(230deg) saturate(1.4)", grassFilter: "hue-rotate(10deg) saturate(0.9) brightness(0.8)", particle: "spark", tone: 262,
-    monsterNames: ["NEBEL-SCHLEIM", "SCHATTEN-WISP", "STERN-PILZ", "LEERE-DRACHO"],
-    monsters: ["slime", "wisp", "drohne", "shroom", "dracho"] },
+    monsterNames: [], monsters: ["drohne"] },
   { id: "scrap", name: "SCHROTTWERK", bg: "bg-fabrik", fg: "fg-schrott", sceneFilter: "none", monsterFilter: "none", grassFilter: "sepia(0.7) saturate(0.6) brightness(0.75)", particle: "ember", tone: 294,
     monsterNames: [], monsters: [] },
   { id: "desert", name: "WÜSTENRUINEN", bg: "bg-wuestenruinen", fg: "fg-wueste", sceneFilter: "none", monsterFilter: "none", grassFilter: "sepia(0.9) saturate(1.3) hue-rotate(-10deg) brightness(1.05)", particle: "sand", tone: 349,
