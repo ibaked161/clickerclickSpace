@@ -685,7 +685,9 @@ const PASS = {
   levels: 50,
   xpPerLevel: 1000,
   premiumGems: 300,
-  xp: { kill: 2, boss: 25 },
+  // XP: Kill durch eigenen Tipp, Kill durch Auto-Schaden/Pets (AFK), Boss zufällig min–max
+  xp: { tapKill: 3, afkKill: 1, bossMin: 25, bossMax: 40 },
+  offlineXpMax: 1500,               // höchstens so viel XP für Kills während man weg war
 };
 // Wochenaufgaben (neu jede Saisonwoche)
 const PASS_QUESTS = [
@@ -1142,8 +1144,9 @@ function passTrack(s, counter, n = 1, xp = 0) {
   return { ...s, pass: p };
 }
 
-/** Zählt Treffer, Kills und Bosse für Quests, Truhen und den Battle Pass */
-function track(s, what, now = Date.now()) {
+/** Zählt Treffer, Kills und Bosse für Quests, Truhen und den Battle Pass.
+    by: "tap" = letzter Treffer per Klick, sonst AFK (Auto-Schaden/Pets) */
+function track(s, what, now = Date.now(), by = "afk") {
   const e = engagement(s, now);
   if (what === "tap") e.taps++;
   else {
@@ -1153,8 +1156,11 @@ function track(s, what, now = Date.now()) {
   }
   const next = { ...s, engagement: e };
   if (what === "tap") return passTrack(next, "taps");
-  const withKill = passTrack(next, "kills", 1, PASS.xp.kill);
-  return what === "boss" ? passTrack(withKill, "bosses", 1, PASS.xp.boss) : withKill;
+  if (what === "boss") {
+    const xp = PASS.xp.bossMin + Math.floor(Math.random() * (PASS.xp.bossMax - PASS.xp.bossMin + 1));
+    return passTrack(passTrack(next, "kills"), "bosses", 1, xp);
+  }
+  return passTrack(next, "kills", 1, by === "tap" ? PASS.xp.tapKill : PASS.xp.afkKill);
 }
 
 function claimPassQuest(s, id) {
@@ -1425,7 +1431,8 @@ function addCombo(now) {
 }
 
 /** Schaden am aktuellen Monster anwenden */
-function dealDamage(amount) {
+function dealDamage(amount, by = "afk") {
+  UI.lastHitBy = by;
   const dealt = Math.min(S.hp, amount);
   const hp = S.hp - amount;
   setState({ ...S, totalDamage: S.totalDamage + dealt, hp: Math.max(0, hp) });
@@ -1473,7 +1480,7 @@ function onTap(clientX, clientY) {
       // Eine Zahl pro Tipp (Gesamtschaden), nicht eine pro Kugel – sonst entsteht eine lange Zahlenreihe
       if (i === 0) fx.float(px, py, fmt(dmg), isCrit ? "crit" : "dmg");
       fx.monsterHit();
-      dealDamage(part);
+      dealDamage(part, "tap");
     };
     pat.delays[i] ? setTimeout(hit, pat.delays[i]) : hit();
   });
@@ -1524,7 +1531,7 @@ function killMonster() {
     }
     showBanner(el.lootBanner, `<div class="loot-banner stage-banner"><div class="pixel t10 gold">${label}</div><div class="ink" style="margin-top:4px">${sub}</div></div>`, 2600);
   }
-  setState(track(next, boss ? "boss" : "kill"));
+  setState(track(next, boss ? "boss" : "kill", Date.now(), UI.lastHitBy));
   for (let i = 0; i < 3; i++) fx.float(38 + Math.random() * 24, 46 + Math.random() * 10, `+${fmt(gold)}`, "coin");
   fx.death(!!boss, effect);
 
@@ -2130,7 +2137,7 @@ const PANELS = {
       <div class="card"><div class="row between"><span class="pixel t12 ink">STUFE ${lvl}/${PASS.levels}</span>
         <span class="magic" style="font-size:16px">${lvl >= PASS.levels ? "MAX" : `${fmt(inLevel)}/${fmt(PASS.xpPerLevel)} XP`}</span></div>
         <div class="track" style="margin-top:8px"><div class="fill" style="width:${(inLevel / PASS.xpPerLevel) * 100}%;background:var(--magic)"></div></div>
-        <div class="dim" style="font-size:15px;margin-top:6px">XP: ${PASS.xp.kill} pro Gegner · ${PASS.xp.boss} pro Boss · Wochenaufgaben</div></div>
+        <div class="dim" style="font-size:15px;margin-top:6px">XP: ${PASS.xp.tapKill} pro Klick-Kill · ${PASS.xp.afkKill} pro AFK-Kill · ${PASS.xp.bossMin}–${PASS.xp.bossMax} pro Boss · Wochenaufgaben</div></div>
       ${p.premium ? `<div class="card sel gold center pixel t9">★ PREMIUM AKTIV ★</div>`
         : `<button class="btn" data-action="passPremium" ${S.gems < PASS.premiumGems ? "disabled" : ""}>Premium freischalten · ✧ ${PASS.premiumGems} Gems</button>
            <div class="dim center" style="font-size:15px">Premium gilt für diese Saison und schaltet auch alle schon erreichten Premium-Stufen frei.</div>`}
@@ -2206,7 +2213,7 @@ function renderModal() {
   let html = "";
   if (m.type === "welcome") {
     html = `<h2 class="pixel gold" style="font-size:14px">WILLKOMMEN ZURÜCK!</h2>
-      <p class="dim">${fmtDuration(m.seconds)}</p><p class="gold">+${fmt(m.gold)} Gold</p><p class="dim">${fmt(m.kills)} Monster besiegt</p>
+      <p class="dim">${fmtDuration(m.seconds)}</p><p class="gold">+${fmt(m.gold)} Gold</p><p class="dim">${fmt(m.kills)} Monster besiegt</p>${m.passXp ? `<p class="magic">+${fmt(m.passXp)} Battle-Pass-XP</p>` : ""}
       <button class="btn" data-action="closeModal">Weiterkämpfen</button>`;
   } else if (m.type === "chest") {
     const r = m.reward;
@@ -2441,6 +2448,8 @@ function init() {
     if (saved) {
       const off = offlineEarnings(saved, Date.now());
       S = off ? { ...saved, gold: saved.gold + off.gold, totalKills: saved.totalKills + off.kills, totalGoldEarned: saved.totalGoldEarned + off.gold } : saved;
+      // AFK-Kills während man weg war: 1 XP pro Kill (gedeckelt)
+      if (off?.kills) { off.passXp = Math.min(PASS.offlineXpMax, off.kills * PASS.xp.afkKill); S = passTrack(S, null, 0, off.passXp); }
       if (off && off.gold > 0) UI.modal = { type: "welcome", ...off };
     }
   } catch {}
