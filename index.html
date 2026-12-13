@@ -483,6 +483,23 @@ textarea:focus { box-shadow: inset 0 0 0 1px var(--accent); }
   .projectile { animation-duration: 80ms; }
 }
 
+/* Battle Pass */
+.pass-row { display: grid; grid-template-columns: 34px 1fr 1fr; gap: 4px; align-items: stretch; }
+.pass-head { font-size: 15px; text-align: center; margin-top: 8px; }
+.pass-lv { display: grid; place-items: center; color: var(--dim); }
+.pass-row.reached .pass-lv { color: var(--magic); }
+.pass-cell { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 8px; font-size: 15px;
+  background: #ffffff0a; box-shadow: inset 0 0 0 1px var(--line); line-height: 1.2; min-height: 40px; }
+.pass-cell.prem { background: #f5c54214; box-shadow: inset 0 0 0 1px #f5c54255; }
+.pass-cell.special span { color: var(--magic); }
+.pass-cell.prem.special span { color: var(--gold); }
+.pass-cell.locked { opacity: .45; }
+.pass-cell.ready { box-shadow: inset 0 0 0 2px var(--hp); }
+.pass-cell.got { opacity: .6; }
+.pass-cell .svg, .pass-cell svg { width: 14px; height: 14px; flex-shrink: 0; color: var(--hp); }
+.tab[data-arg="pass"] { grid-column: 1 / -1; color: var(--gold); }
+.tab[data-arg="pass"].active { color: inherit; }
+
   </style>
 </head>
 <body>
@@ -1183,6 +1200,13 @@ const SKINS = [
   { id: "weapon-astral",  kind: "weapon", name: "Astral-Glühen",  price: 50,   currency: "gems", tone: "var(--magic)" },
   { id: "pet-ghost",      kind: "pet",    name: "Geisterhauch",   price: 1500, currency: "gold", filter: "opacity(0.75) brightness(1.3) saturate(0.4)" },
   { id: "pet-rainbow",    kind: "pet",    name: "Regenbogen",     price: 40,   currency: "gems", filter: "hue-rotate(120deg) saturate(1.8)" },
+  // Nur im Battle Pass (nicht kaufbar)
+  { id: "hero-frost",   kind: "hero",   name: "Frostwächter",    pass: true, filter: "hue-rotate(160deg) saturate(1.3) brightness(1.1)" },
+  { id: "pet-gold",     kind: "pet",    name: "Goldglanz",       pass: true, filter: "sepia(1) saturate(3) hue-rotate(-10deg) brightness(1.1)" },
+  { id: "weapon-toxic", kind: "weapon", name: "Giftgrün",        pass: true, tone: "var(--hp)" },
+  { id: "hero-crimson", kind: "hero",   name: "Blutfürst",       pass: true, filter: "hue-rotate(-40deg) saturate(1.8) contrast(1.1)" },
+  { id: "pet-void",     kind: "pet",    name: "Leerenseele",     pass: true, filter: "invert(0.85) hue-rotate(180deg) saturate(1.5)" },
+  { id: "hero-gold",    kind: "hero",   name: "Goldene Legende", pass: true, filter: "sepia(0.9) saturate(2.6) hue-rotate(-12deg) brightness(1.15) contrast(1.1)" },
 ];
 // Reiter im Skin-Shop -> Speicherplatz. Pet 1 und Pet 2 haben je einen eigenen Skin (gleiche Pet-Skins).
 const SKIN_SLOT = { hero: "heroSkin", weapon: "weaponSkin", pet: "petSkin", pet2: "pet2Skin" };
@@ -1207,6 +1231,41 @@ const BOSS_ODDS = [
 ];
 const BOSS_GEM_CHANCE = 0.2;
 const DAILY_GIFTS = [5, 8, 10, 12, 15, 20, 30];  // Gems für Tag 1–7
+
+/* ---- Battle Pass: Saisons à 4 Wochen, 50 Stufen, Gratis- und Premium-Reihe ---- */
+const PASS = {
+  epoch: Date.UTC(2026, 11, 13),   // Start Saison 1 (UTC)
+  seasonDays: 28,
+  levels: 50,
+  xpPerLevel: 1000,
+  premiumGems: 300,
+  xp: { kill: 2, boss: 25 },
+};
+// Wochenaufgaben (neu jede Saisonwoche)
+const PASS_QUESTS = [
+  { id: "kills",  name: "1.500 Gegner besiegen", goal: 1500, xp: 1200 },
+  { id: "bosses", name: "20 Bosse besiegen",     goal: 20,   xp: 1200 },
+  { id: "taps",   name: "3.000 Treffer landen",  goal: 3000, xp: 1200 },
+  { id: "chests", name: "10 Truhen öffnen",      goal: 10,   xp: 1200 },
+  { id: "gifts",  name: "5 Tagesgeschenke holen", goal: 5,   xp: 1200 },
+];
+const PASS_SKIN_FREE = { 25: "hero-frost" };
+const PASS_SKIN_PREMIUM = { 10: "pet-gold", 20: "weapon-toxic", 30: "hero-crimson", 40: "pet-void", 50: "hero-gold" };
+/** Belohnung einer Pass-Stufe (gold = so viele Gegner-Kills auf der Höchststufe) */
+function passReward(level, premium) {
+  if (!premium) {
+    if (PASS_SKIN_FREE[level]) return { skin: PASS_SKIN_FREE[level] };
+    if (level % 10 === 0) return { gems: 25, chests: 2 };
+    if (level % 5 === 0) return { chests: 1 };
+    if (level % 2 === 0) return { gems: 5 };
+    return { gold: 20 };
+  }
+  if (PASS_SKIN_PREMIUM[level]) return { skin: PASS_SKIN_PREMIUM[level] };
+  if (level % 25 === 15 || level === 45 || level === 5 || level === 35) return { legend: 1 };
+  if (level % 5 === 0) return { chests: 3 };
+  if (level % 2 === 0) return { gems: 15 };
+  return { gold: 60 };
+}
 const DAILY_QUESTS = [
   { id: "taps",   name: "100 Treffer landen",  goal: 100, gems: 10 },
   { id: "kills",  name: "25 Monster besiegen", goal: 25,  gems: 15 },
@@ -1494,6 +1553,7 @@ function sanitize(raw) {
   s.farmBoss = Number.isInteger(s.farmBoss) && isBossStage(s.farmBoss) && s.farmBoss > s.stage ? s.farmBoss : null;
   s.kills = Math.max(0, Math.min(KILLS_PER_STAGE - 1, Math.floor(Number(s.kills)) || 0));
   s.cosmetics = Array.isArray(s.cosmetics) ? s.cosmetics.filter((c) => typeof c === "string") : [];
+  s.pass = passState(s);
   // Früher galt der Pet-Skin für beide Pets: alte Spielstände behalten das Aussehen
   if (raw.pet2Skin === undefined) s.pet2Skin = s.petSkin;
   for (const [tab, slot] of Object.entries(SKIN_SLOT)) {
@@ -1600,7 +1660,34 @@ function engagement(s, now = Date.now()) {
   };
 }
 
-/** Zählt Treffer, Kills und Bosse für Quests und Truhen */
+/** Battle-Pass-Zustand der laufenden Saison (neue Saison/Woche setzt zurück) */
+const passSeason = (now = Date.now()) => Math.max(1, Math.floor((now - PASS.epoch) / (PASS.seasonDays * 864e5)) + 1);
+const passSeasonEnd = (season) => PASS.epoch + season * PASS.seasonDays * 864e5;
+const passWeek = (now = Date.now()) => Math.max(0, Math.floor((now - PASS.epoch) / (7 * 864e5)));
+function passState(s, now = Date.now()) {
+  const p = s.pass, season = passSeason(now), week = passWeek(now);
+  const same = p?.season === season, sameWeek = same && p?.week === week;
+  const lv = (a) => (Array.isArray(a) ? a.filter((n) => Number.isInteger(n) && n >= 1 && n <= PASS.levels) : []);
+  const q = {};
+  for (const x of PASS_QUESTS) q[x.id] = sameWeek ? nonNeg(p?.q?.[x.id]) : 0;
+  return {
+    season, week,
+    xp: same ? Math.min(nonNeg(p?.xp), PASS.levels * PASS.xpPerLevel) : 0,
+    premium: same && p?.premium === true,
+    free: same ? lv(p?.free) : [], prem: same ? lv(p?.prem) : [],
+    q, done: sameWeek && Array.isArray(p?.done) ? p.done.filter((id) => PASS_QUESTS.some((x) => x.id === id)) : [],
+  };
+}
+const passLevel = (p) => Math.min(PASS.levels, Math.floor(p.xp / PASS.xpPerLevel));
+/** Zähler für Wochenaufgaben + XP hinzufügen */
+function passTrack(s, counter, n = 1, xp = 0) {
+  const p = passState(s);
+  if (counter) p.q[counter] += n;
+  p.xp = Math.min(PASS.levels * PASS.xpPerLevel, p.xp + xp);
+  return { ...s, pass: p };
+}
+
+/** Zählt Treffer, Kills und Bosse für Quests, Truhen und den Battle Pass */
 function track(s, what, now = Date.now()) {
   const e = engagement(s, now);
   if (what === "tap") e.taps++;
@@ -1609,7 +1696,73 @@ function track(s, what, now = Date.now()) {
     if (what === "boss") { e.bosses++; e.chests++; }
     if (++e.chestProgress >= MONSTERS_PER_CHEST) { e.chests++; e.chestProgress = 0; }
   }
-  return { ...s, engagement: e };
+  const next = { ...s, engagement: e };
+  if (what === "tap") return passTrack(next, "taps");
+  const withKill = passTrack(next, "kills", 1, PASS.xp.kill);
+  return what === "boss" ? passTrack(withKill, "bosses", 1, PASS.xp.boss) : withKill;
+}
+
+function claimPassQuest(s, id) {
+  const p = passState(s), q = PASS_QUESTS.find((x) => x.id === id);
+  if (!q || p.done.includes(id) || p.q[id] < q.goal) return s;
+  p.done = [...p.done, id];
+  p.xp = Math.min(PASS.levels * PASS.xpPerLevel, p.xp + q.xp);
+  return { ...s, pass: p };
+}
+function buyPassPremium(s) {
+  const p = passState(s);
+  if (p.premium || s.gems < PASS.premiumGems) return s;
+  p.premium = true;
+  return { ...s, gems: s.gems - PASS.premiumGems, pass: p };
+}
+/** Eine Belohnung gutschreiben; gibt { save, text } zurück */
+function grantPassReward(s, r) {
+  if (r.skin) {
+    const k = skinById(r.skin);
+    return { save: s.cosmetics.includes(r.skin) ? { ...s, gems: s.gems + 50 } : { ...s, cosmetics: [...s.cosmetics, r.skin] },
+             text: s.cosmetics.includes(r.skin) ? "50 Gems" : `Skin „${k.name}“` };
+  }
+  if (r.legend) {
+    const pick = randomItem(s, "orange");
+    if (!pick) return { save: { ...s, gems: s.gems + 100 }, text: "100 Gems" };
+    const g = grantItem(s, pick.kind, pick.id);
+    return { save: g.save, text: `${pick.name}${g.isNew ? " (neu!)" : ` ★${g.stars}`}` };
+  }
+  const gold = r.gold ? Math.floor(passGoldBase(s) * r.gold) : 0;
+  const e = engagement(s);
+  if (r.chests) e.chests += r.chests;
+  return {
+    save: { ...s, gold: s.gold + gold, totalGoldEarned: s.totalGoldEarned + gold, gems: s.gems + (r.gems || 0), engagement: e },
+    text: passRewardText(r, s),
+  };
+}
+/** Gold eines normalen Gegners auf der Höchststufe (ohne Boss-/Elite-Bonus) */
+const passGoldBase = (s) => monsterGold(Math.max(1, s.maxStage - (isBossStage(s.maxStage) ? 1 : 0)));
+function passRewardText(r, s = S) {
+  if (r.skin) return `Skin: ${skinById(r.skin).name}`;
+  if (r.legend) return "Legendäres Teil";
+  const parts = [];
+  if (r.gold) parts.push(`${fmt(passGoldBase(s) * r.gold)} Gold`);
+  if (r.gems) parts.push(`${r.gems} Gems`);
+  if (r.chests) parts.push(`${r.chests} ${r.chests > 1 ? "Truhen" : "Truhe"}`);
+  return parts.join(" + ");
+}
+/** Alle freigeschalteten, noch nicht abgeholten Stufen abholen */
+function claimPassAll(s) {
+  let p = passState(s), save = { ...s, pass: p }, texts = [];
+  const lvl = passLevel(p);
+  for (let l = 1; l <= lvl; l++) {
+    for (const premium of [false, true]) {
+      const list = premium ? "prem" : "free";
+      if (premium && !p.premium) continue;
+      if (p[list].includes(l)) continue;
+      const r = grantPassReward(save, passReward(l, premium));
+      p = { ...p, [list]: [...p[list], l] };
+      save = { ...r.save, pass: p };
+      texts.push(r.text);
+    }
+  }
+  return { save, texts };
 }
 
 function claimDailyGift(s) {
@@ -1619,7 +1772,7 @@ function claimDailyGift(s) {
   e.giftDay = e.day;
   e.giftCount++;
   if (e.giftCount % 7 === 0) e.chests++;
-  return { ...s, gems: s.gems + gems, engagement: e };
+  return passTrack({ ...s, gems: s.gems + gems, engagement: e }, "gifts");
 }
 
 function claimQuest(s, id) {
@@ -2024,7 +2177,7 @@ function gearClick(kind, id) {
 
 function buySkin(id, tab) {
   const k = skinById(id);
-  if (!k || S.cosmetics.includes(id) || S[k.currency] < k.price) return;
+  if (!k || k.pass || S.cosmetics.includes(id) || S[k.currency] < k.price) return;
   UI.preview = null;
   const slot = SKIN_SLOT[tab && skinKind(tab) === k.kind ? tab : k.kind];
   setState({ ...S, [k.currency]: S[k.currency] - k.price, cosmetics: [...S.cosmetics, id], [slot]: id });
@@ -2277,6 +2430,7 @@ const TABS = [
   ["up", "UPGRADES"], ["gear", "AUSRÜSTUNG"], ["pets", "PETS"],
   ["achievements", "ERFOLGE"], ["shop", "SKINS"], ["leaderboard", "RANGLISTE"],
   ["daily", "TÄGLICH"], ["chests", "TRUHEN"], ["prestige", "PRESTIGE"],
+  ["pass", "BATTLE PASS"],
 ];
 
 function renderPanel() {
@@ -2403,14 +2557,16 @@ const PANELS = {
       `<button class="btn sm ${UI.skinTab === k ? "" : "secondary"} pixel t8" data-action="skinTab" data-arg="${k}">${l}</button>`).join("");
     const rows = SKINS.filter((k) => k.kind === kind).map((k) => {
       const owned = S.cosmetics.includes(k.id), active = slot === k.id, money = k.currency === "gold" ? S.gold : S.gems;
+      const priceText = k.pass ? `<span class="magic">Battle Pass</span>` : k.currency === "gold" ? `● ${fmt(k.price)} Gold` : `✧ ${k.price} Gems`;
       const icon = k.kind === "weapon" ? weaponIcon(weaponById(S.weapon), k.tone)
         : `<img class="pixelated" src="${img(k.kind === "pet" ? pet?.img ?? armor.img : armor.img)}" style="filter:${k.filter}" alt="">`;
       return `<div class="card row ${active ? "sel" : ""}">
         <div class="icon-box">${icon}</div>
-        <div class="grow"><div class="ink">${esc(k.name)}</div><div class="dim" style="font-size:16px;margin-top:4px">${k.currency === "gold" ? `● ${fmt(k.price)} Gold` : `✧ ${k.price} Gems`}</div></div>
+        <div class="grow"><div class="ink">${esc(k.name)}</div><div class="dim" style="font-size:16px;margin-top:4px">${priceText}</div></div>
         <div class="col" style="gap:4px">
           <button class="btn sm secondary" data-action="preview" data-arg="${k.id}">${UI.preview?.id === k.id ? "Ende" : "Vorschau"}</button>
           ${owned ? `<button class="btn sm" data-action="equipSkin" data-kind="${tab}" data-arg="${k.id}" ${active ? "disabled" : ""}>${active ? "Aktiv" : "Anlegen"}</button>`
+                  : k.pass ? `<button class="btn sm" disabled>Im Pass</button>`
                   : `<button class="btn sm" data-action="buySkin" data-kind="${tab}" data-arg="${k.id}" ${money < k.price ? "disabled" : ""}>Kaufen</button>`}
         </div>
       </div>`;
@@ -2475,6 +2631,45 @@ const PANELS = {
       <button class="btn" data-action="spin" ${UI.wheelSpinning || spun ? "disabled" : ""}>${ICONS.spin}${UI.wheelSpinning ? "Dreht …" : spun ? "Morgen wieder verfügbar" : "Kostenlos drehen"}</button>
       ${w && !UI.wheelSpinning ? `<div class="gold center" role="status">Gewonnen: ${WHEEL[w.index].label}</div>` : ""}
       ${UI.dailyMsg ? `<div class="magic center" role="status">${UI.dailyMsg}</div>` : ""}`;
+  },
+
+  pass() {
+    const now = Date.now(), p = passState(S, now), lvl = passLevel(p);
+    const left = passSeasonEnd(p.season) - now, days = Math.floor(left / 864e5), hours = Math.floor((left % 864e5) / 36e5);
+    const inLevel = lvl >= PASS.levels ? PASS.xpPerLevel : p.xp % PASS.xpPerLevel;
+    const open = (() => { let n = 0; for (let l = 1; l <= lvl; l++) { if (!p.free.includes(l)) n++; if (p.premium && !p.prem.includes(l)) n++; } return n; })();
+    const quests = PASS_QUESTS.map((q) => {
+      const done = p.done.includes(q.id), prog = Math.min(p.q[q.id], q.goal);
+      return `<div class="card">
+        <div class="row"><span class="grow ink">${q.name}</span>
+          <button class="btn sm secondary" data-action="passQuest" data-arg="${q.id}" ${done || prog < q.goal ? "disabled" : ""}>${done ? ICONS.check : `+${fmt(q.xp)} XP`}</button></div>
+        <div class="track thin" style="margin-top:8px"><div class="fill" style="width:${(prog / q.goal) * 100}%;background:var(--magic)"></div></div>
+        <div class="dim" style="font-size:16px;margin-top:4px">${fmt(prog)}/${fmt(q.goal)}</div></div>`;
+    }).join("");
+    const cell = (l, premium) => {
+      const r = passReward(l, premium), list = premium ? p.prem : p.free;
+      const got = list.includes(l), locked = l > lvl || (premium && !p.premium);
+      const special = r.skin || r.legend;
+      return `<div class="pass-cell ${premium ? "prem" : ""} ${got ? "got" : locked ? "locked" : "ready"} ${special ? "special" : ""}">
+        ${got ? ICONS.check : premium && !p.premium ? "🔒" : ""}<span>${esc(passRewardText(r))}</span></div>`;
+    };
+    // Zuerst die Stufen um den aktuellen Stand, damit man nicht weit scrollen muss
+    const rows = Array.from({ length: PASS.levels }, (_, i) => i + 1).map((l) =>
+      `<div class="pass-row ${l <= lvl ? "reached" : ""}"><div class="pass-lv pixel t9">${l}</div>${cell(l, false)}${cell(l, true)}</div>`).join("");
+    return `<div class="row between"><span class="pixel t10 gold">SAISON ${p.season}</span><span class="dim" style="font-size:16px">endet in ${days}T ${hours}h</span></div>
+      <div class="card"><div class="row between"><span class="pixel t12 ink">STUFE ${lvl}/${PASS.levels}</span>
+        <span class="magic" style="font-size:16px">${lvl >= PASS.levels ? "MAX" : `${fmt(inLevel)}/${fmt(PASS.xpPerLevel)} XP`}</span></div>
+        <div class="track" style="margin-top:8px"><div class="fill" style="width:${(inLevel / PASS.xpPerLevel) * 100}%;background:var(--magic)"></div></div>
+        <div class="dim" style="font-size:15px;margin-top:6px">XP: ${PASS.xp.kill} pro Gegner · ${PASS.xp.boss} pro Boss · Wochenaufgaben</div></div>
+      ${p.premium ? `<div class="card sel gold center pixel t9">★ PREMIUM AKTIV ★</div>`
+        : `<button class="btn" data-action="passPremium" ${S.gems < PASS.premiumGems ? "disabled" : ""}>Premium freischalten · ✧ ${PASS.premiumGems} Gems</button>
+           <div class="dim center" style="font-size:15px">Premium gilt für diese Saison und schaltet auch alle schon erreichten Premium-Stufen frei.</div>`}
+      <button class="btn secondary" data-action="passClaimAll" ${open ? "" : "disabled"}>${open ? `${open} Belohnung${open > 1 ? "en" : ""} abholen` : "Nichts abzuholen"}</button>
+      ${UI.passMsg ? `<div class="gold center" role="status" style="font-size:16px">${esc(UI.passMsg)}</div>` : ""}
+      <div class="row between dim" style="font-size:16px;margin-top:6px"><span>WOCHENAUFGABEN</span><span>neu in ${Math.ceil(((passWeek(now) + 1) * 7 * 864e5 + PASS.epoch - now) / 864e5)}T</span></div>
+      ${quests}
+      <div class="pass-row pass-head dim"><div class="pass-lv">LV</div><div>GRATIS</div><div class="gold">PREMIUM</div></div>
+      ${rows}`;
   },
 
   chests() {
@@ -2615,10 +2810,21 @@ const ACTIONS = {
     UI.wheelSpinning = true;
     setTimeout(() => { UI.wheelSpinning = false; requestRender(); }, 2200);
   },
+  passQuest(id) { setState(claimPassQuest(S, id)); },
+  passPremium() {
+    if (!confirm(`Premium-Pass für ${PASS.premiumGems} Gems freischalten?`)) return;
+    setState(buyPassPremium(S)); UI.passMsg = "Premium freigeschaltet!";
+  },
+  passClaimAll() {
+    const r = claimPassAll(S);
+    if (!r.texts.length) return;
+    setState(r.save);
+    UI.passMsg = r.texts.length > 3 ? `${r.texts.length} Belohnungen erhalten` : r.texts.join(" · ");
+  },
   openChest() {
     const r = openChest(S);
     if (!r.reward) return;
-    setState(r.save);
+    setState(passTrack(r.save, "chests"));
     UI.modal = { type: "chest", reward: r.reward, key: Date.now() };
   },
   askPrestige() { if (prestigeGain(S)) UI.modal = { type: "prestige" }; },
