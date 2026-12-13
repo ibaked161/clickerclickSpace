@@ -448,7 +448,17 @@ const EXTRA_MONSTERS = [
   ["mistkaefer", "PILLEN-DREHER", "Käfer", "desert"],
   ["pharaonenmaske", "PHARAONEN-MASKE", "Fluch", "desert"],
   ["sphinx", "SPHINX", "Bestie", "desert"],
-  ["wuestenwurm", "WÜSTEN-WURM", "Wurm", "desert"],
+  ["wuestenwurm", "WÜSTEN-WURM", "Wurm", "desert"],  // ---- Welle 8: Glutwüste ----
+  ["glutbock", "GLUT-BOCK", "Bestie", "ember"],
+  ["glutwespe", "GLUT-WESPE", "Insekt", "ember"],
+  ["flammenskelett", "FLAMMEN-SKELETT", "Untoter", "ember"],
+  ["vulkanschildkroete", "VULKAN-KRÖTE", "Schildkröte", "ember"],
+  ["feuerkaktus", "FEUER-KAKTUS", "Pflanze", "ember"],
+  ["magmachamaeleon", "MAGMA-CHAMÄLEON", "Echse", "ember"],
+  ["glutnashorn", "HORN-KÄFER", "Käfer", "ember"],
+  ["feuergeier", "FEUER-GEIER", "Vogel", "ember"],
+  ["glutwirbel", "GLUT-WIRBEL", "Elementar", "ember"],
+  ["lavatausendfuessler", "GLUT-FÜSSLER", "Insekt", "ember"],
 ];
 
 const BOSSES = [
@@ -1605,8 +1615,10 @@ function renderScene() {
   // Monster
   el.bossTag.hidden = !boss;
   el.monName.textContent = boss ? boss.name : monster.name;
-  el.monInfo.textContent = `${biome.name} · ${elite ? "ELITE" : boss ? boss.type : isMimic(monster) ? "SCHATZ!" : monster.type} · Lv. ${S.stage}`;
-  el.hpText.textContent = `${fmt(Math.max(0, S.hp))} / ${fmt(maxHp)}`;
+  fitMonName();
+  el.monInfo.textContent = `${biome.name} · ${elite ? "ELITE" : boss ? boss.type : isMimic(monster) ? "SCHATZ!" : monster.type} ·\u00a0Lv.\u00a0${S.stage}`;
+  el.hpText.textContent = fmt(Math.max(0, S.hp));
+  el.hpMax.textContent = `HP / ${fmt(maxHp)}`;
   el.hpBar.style.width = `${Math.max(0, Math.min(100, (S.hp / maxHp) * 100))}%`;
   el.bossRow.hidden = !boss;
   if (boss) el.bossTimer.textContent = `${Math.ceil(UI.bossLeft / 1000)}s`;
@@ -1888,6 +1900,18 @@ const PANELS = {
 
 /* ---------- Dialoge ---------- */
 
+/** Gegnername immer einzeilig: bei Bedarf Schrift verkleinern (mind. 7 px) */
+let fittedName = "";
+function fitMonName(force = false) {
+  const e = el.monName, key = e.textContent + "|" + e.parentElement.clientWidth;
+  if (!force && key === fittedName) return;
+  fittedName = key;
+  e.style.fontSize = "";
+  const full = parseFloat(getComputedStyle(e).fontSize);
+  if (e.scrollWidth > e.clientWidth + 1) e.style.fontSize = Math.max(7, Math.floor(full * e.clientWidth / e.scrollWidth * 10) / 10) + "px";
+}
+addEventListener("resize", () => fitMonName(true));
+
 function renderModal() {
   // Ohne Spielernamen geht es nicht weiter: Namensabfrage (nach einem evtl. Willkommen-Dialog)
   if (!UI.modal && !S.online && UI.loaded) UI.modal = { type: "name" };
@@ -2106,7 +2130,7 @@ function loadFonts() {
 
 function init() {
   for (const id of ["goldText", "gemText", "stageText", "soundBtn", "settingsBtn", "sceneBg", "particles", "sceneFx", "combo",
-    "heroBody", "heroImg", "weaponImg", "petWrap", "petImg", "pet2Wrap", "pet2Img", "grass", "bossTag", "monName", "monInfo", "hpText", "bossRow",
+    "heroBody", "heroImg", "weaponImg", "petWrap", "petImg", "pet2Wrap", "pet2Img", "grass", "bossTag", "monName", "monInfo", "hpText", "hpMax", "bossRow",
     "bossTimer", "hpBar", "arena", "shots", "floats", "deathFx", "monIdle", "monHit", "monImg", "telegraph", "msgBanner",
     "lootBanner", "stageBanner", "timeoutOverlay", "timeoutStage", "bossBtn", "bossBtnStage", "panel", "modal"]) el[id] = $(id);
 
