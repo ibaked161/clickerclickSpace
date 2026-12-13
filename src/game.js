@@ -458,7 +458,17 @@ const EXTRA_MONSTERS = [
   ["glutnashorn", "HORN-KÄFER", "Käfer", "ember"],
   ["feuergeier", "FEUER-GEIER", "Vogel", "ember"],
   ["glutwirbel", "GLUT-WIRBEL", "Elementar", "ember"],
-  ["lavatausendfuessler", "GLUT-FÜSSLER", "Insekt", "ember"],
+  ["lavatausendfuessler", "GLUT-FÜSSLER", "Insekt", "ember"],  // ---- Welle 9: Schrottwerk ----
+  ["fassbot", "FASS-BOT", "Maschine", "scrap"],
+  ["saegetraktor", "SÄGE-TRAKTOR", "Maschine", "scrap"],
+  ["schweissspinne", "SCHWEISS-SPINNE", "Maschine", "scrap"],
+  ["schrottriese", "SCHROTT-RIESE", "Golem", "scrap"],
+  ["briefkastendrohne", "POST-DROHNE", "Maschine", "scrap"],
+  ["presslufthammer", "BOHR-HAMMER", "Maschine", "scrap"],
+  ["akkuhund", "AKKU-HUND", "Maschine", "scrap"],
+  ["klingelbot", "KLINGEL-BOT", "Maschine", "scrap"],
+  ["schrottraupe", "RAUPEN-RAMME", "Maschine", "scrap"],
+  ["topfgoblin", "TOPF-GOBLIN", "Kobold", "scrap"],
 ];
 
 const BOSSES = [
