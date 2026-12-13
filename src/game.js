@@ -277,6 +277,33 @@ const ARMORS = [
   { id: "sternenpilot", name: "Sternen-Pilot", cost: 120000000000000, critAdd: 20, critDmgAdd: 5.39, dmgMult: 3.52, rarity: "orange", img: "armor-sternenpilot" },
   { id: "glutchampion", name: "Glut-Champion", cost: 170000000000000, goldMult: 6.67, dmgMult: 3.78, critDmgAdd: 3.96, rarity: "orange", img: "armor-glutchampion" },
   { id: "stahlpionier", name: "Stahl-Pionier", cost: 240000000000000, dmgMult: 5.4, critDmgAdd: 4.5, goldMult: 4.32, rarity: "orange", img: "armor-stahlpionier" },
+  // ---- Beute-Rüstungen (Welle 5) ----
+  { id: "mantiskrieger", name: "Mantis-Krieger", cost: null, dmgMult: 1.15, critAdd: 3, rarity: "green", img: "armor-mantiskrieger", },
+  { id: "wuestenwanderer", name: "Wüsten-Wanderer", cost: null, goldMult: 1.25, rarity: "green", img: "armor-wuestenwanderer", },
+  { id: "sturmpanzer", name: "Sturm-Panzer", cost: null, dmgMult: 1.3, critDmgAdd: 0.5, rarity: "blue", img: "armor-sturmpanzer", },
+  { id: "violettlaeufer", name: "Violett-Läufer", cost: null, critAdd: 6, goldMult: 1.2, rarity: "blue", img: "armor-violettlaeufer", },
+  { id: "tiefseetaucher", name: "Tiefsee-Taucher", cost: null, goldMult: 1.4, dmgMult: 1.15, rarity: "blue", img: "armor-tiefseetaucher", },
+  { id: "blitzpilot", name: "Blitz-Pilot", cost: null, critAdd: 8, critDmgAdd: 1, rarity: "red", img: "armor-blitzpilot", },
+  { id: "rostmech", name: "Rost-Mech", cost: null, dmgMult: 1.5, goldMult: 1.3, rarity: "red", img: "armor-rostmech", },
+  { id: "giftschutz", name: "Gift-Schutzanzug", cost: null, critDmgAdd: 1.5, goldMult: 1.4, rarity: "red", img: "armor-giftschutz", },
+  { id: "sturmflieger", name: "Sturm-Flieger", cost: null, dmgMult: 1.8, critAdd: 10, critDmgAdd: 2, rarity: "orange", img: "armor-sturmflieger", },
+  { id: "feldritter", name: "Feld-Ritter", cost: null, dmgMult: 2, critDmgAdd: 2.5, goldMult: 1.6, rarity: "orange", img: "armor-feldritter", },
+  // ---- Battle Pass Saison 1 (nach Saisonende: Boss-Beute) ----
+  { id: "jadekrieger", name: "Jade-Krieger", cost: null, dmgMult: 1.3, critAdd: 5, rarity: "blue", img: "armor-jadekrieger", season: 1, },
+  { id: "waldtreant", name: "Wald-Treant", cost: null, goldMult: 1.6, dmgMult: 1.3, rarity: "red", img: "armor-waldtreant", season: 1, },
+  { id: "dampftaucher", name: "Dampf-Taucher", cost: null, dmgMult: 1.5, critDmgAdd: 1.2, rarity: "red", img: "armor-dampftaucher", season: 1, },
+  { id: "knochenkrieger", name: "Knochen-Krieger", cost: null, critAdd: 10, critDmgAdd: 1.5, rarity: "red", img: "armor-knochenkrieger", season: 1, },
+  { id: "mondritter", name: "Mond-Ritter", cost: null, dmgMult: 2, critAdd: 10, critDmgAdd: 2.5, goldMult: 1.8, rarity: "orange", img: "armor-mondritter", season: 1, },
+  { id: "nachtninja", name: "Nacht-Ninja", cost: null, critAdd: 8, critDmgAdd: 1, rarity: "red", img: "armor-nachtninja", season: 1, },
+  { id: "frostkristall", name: "Frost-Kristall", cost: null, dmgMult: 1.5, goldMult: 1.4, rarity: "red", img: "armor-frostkristall", season: 1, },
+  { id: "klingenmantis2", name: "Klingen-Mantis", cost: null, critAdd: 10, dmgMult: 1.4, rarity: "red", img: "armor-klingenmantis2", season: 1, },
+  { id: "schattensamurai", name: "Schatten-Samurai", cost: null, dmgMult: 1.8, critAdd: 10, critDmgAdd: 2, rarity: "orange", img: "armor-schattensamurai", season: 1, },
+  { id: "drachenschuppe2", name: "Drachenschuppen-Rüstung", cost: null, dmgMult: 1.9, critDmgAdd: 2.5, goldMult: 1.6, rarity: "orange", img: "armor-drachenschuppe2", season: 1, },
+  { id: "magmafuerst", name: "Magma-Fürst", cost: null, dmgMult: 2.1, critAdd: 10, critDmgAdd: 2.5, rarity: "orange", img: "armor-magmafuerst", season: 1, },
+  { id: "goldritter", name: "Gold-Ritter", cost: null, goldMult: 2.6, dmgMult: 1.8, critDmgAdd: 2.5, rarity: "orange", img: "armor-goldritter", season: 1, },
+  { id: "seraphritter", name: "Seraph-Ritter", cost: null, dmgMult: 2.3, critAdd: 12, critDmgAdd: 3, goldMult: 2, rarity: "orange", img: "armor-seraphritter", season: 1, },
+  { id: "prismaritter", name: "Prisma-Ritter", cost: null, dmgMult: 2.4, critAdd: 13, critDmgAdd: 3.2, goldMult: 2.2, rarity: "orange", img: "armor-prismaritter", season: 1, },
+  { id: "koenigsritter", name: "Königs-Ritter", cost: null, dmgMult: 2.6, critAdd: 14, critDmgAdd: 3.5, goldMult: 2.5, rarity: "orange", img: "armor-koenigsritter", season: 1, },
 ];
 /** Beschreibung aus den Werten erzeugen */
 function armorDesc(a) {
@@ -285,7 +312,8 @@ function armorDesc(a) {
   if (a.dmgMult && a.dmgMult !== 1) parts.push(`+${Math.round((a.dmgMult - 1) * 100)}% Schaden`);
   if (a.critAdd) parts.push(`+${a.critAdd}% Krit-Chance`);
   if (a.critDmgAdd) parts.push(`+${a.critDmgAdd}× Krit-Schaden`);
-  if (a.cost === null) parts.push("seltene Beute");
+  if (a.season) parts.push(passSeason() > a.season ? `Boss-Beute (Battle Pass S${a.season})` : `Battle Pass Saison ${a.season}`);
+  else if (a.cost === null) parts.push("seltene Beute");
   return parts.join(" · ");
 }
 ARMORS.forEach((a) => { if (!a.desc) a.desc = armorDesc(a); });
@@ -671,13 +699,14 @@ const PASS_SKIN_FREE = { 25: "hero-frost" };
 const PASS_SKIN_PREMIUM = { 10: "pet-gold", 20: "weapon-toxic", 30: "hero-crimson", 40: "pet-void", 50: "hero-gold" };
 /** Belohnung einer Pass-Stufe (gold = so viele Gegner-Kills auf der Höchststufe) */
 // Waffen je Saison: Stufe -> Waffen-ID
+// Teile je Saison: Stufe -> "art:id" (Waffe oder Rüstung)
 const PASS_ITEMS = {
-  1: { free: { 8: "helixgewehr", 18: "sonnenlanze", 28: "frostkanone", 38: "donnerschrot", 48: "goldgatling" },
-       prem: { 3: "singularitaet", 7: "biostachler", 13: "blitzgreifer", 17: "schattenkanone", 23: "fusionswerfer", 27: "feuergatling", 33: "leereklinge", 37: "amethystkarabiner", 43: "sturmminigun", 47: "infernorohr" } },
+  1: { free: { 4: "armor:jadekrieger", 8: "weapon:helixgewehr", 14: "armor:waldtreant", 18: "weapon:sonnenlanze", 24: "armor:dampftaucher", 28: "weapon:frostkanone", 34: "armor:knochenkrieger", 38: "weapon:donnerschrot", 44: "armor:mondritter", 48: "weapon:goldgatling" },
+       prem: { 2: "armor:nachtninja", 3: "weapon:singularitaet", 7: "weapon:biostachler", 9: "armor:frostkristall", 12: "armor:klingenmantis2", 13: "weapon:blitzgreifer", 17: "weapon:schattenkanone", 19: "armor:schattensamurai", 22: "armor:drachenschuppe2", 23: "weapon:fusionswerfer", 27: "weapon:feuergatling", 29: "armor:magmafuerst", 32: "armor:goldritter", 33: "weapon:leereklinge", 37: "weapon:amethystkarabiner", 39: "armor:seraphritter", 42: "armor:prismaritter", 43: "weapon:sturmminigun", 47: "weapon:infernorohr", 49: "armor:koenigsritter" } },
 };
 function passReward(level, premium, season = passSeason()) {
   const item = PASS_ITEMS[season]?.[premium ? "prem" : "free"]?.[level];
-  if (item) return { weapon: item };
+  if (item) { const [kind, id] = item.split(":"); return { item: { kind, id } }; }
   if (!premium) {
     if (PASS_SKIN_FREE[level]) return { skin: PASS_SKIN_FREE[level] };
     if (level % 10 === 0) return { gems: 25, chests: 2 };
@@ -1148,10 +1177,10 @@ function grantPassReward(s, r) {
     return { save: s.cosmetics.includes(r.skin) ? { ...s, gems: s.gems + 50 } : { ...s, cosmetics: [...s.cosmetics, r.skin] },
              text: s.cosmetics.includes(r.skin) ? "50 Gems" : `Skin „${k.name}“` };
   }
-  if (r.weapon) {
-    const w = WEAPONS.find((x) => x.id === r.weapon);
-    const g = grantItem(s, "weapon", w.id);
-    return { save: g.save, text: `${w.name}${g.isNew ? " (neu!)" : ` ★${g.stars}`}` };
+  if (r.item) {
+    const it = ITEM_LIST[r.item.kind].find((x) => x.id === r.item.id);
+    const g = grantItem(s, r.item.kind, it.id);
+    return { save: g.save, text: `${it.name}${g.isNew ? " (neu!)" : ` ★${g.stars}`}` };
   }
   if (r.legend) {
     const pick = randomItem(s, "orange");
@@ -1171,7 +1200,7 @@ function grantPassReward(s, r) {
 const passGoldBase = (s) => monsterGold(Math.max(1, s.maxStage - (isBossStage(s.maxStage) ? 1 : 0)));
 function passRewardText(r, s = S) {
   if (r.skin) return `Skin: ${skinById(r.skin).name}`;
-  if (r.weapon) return `Waffe: ${WEAPONS.find((x) => x.id === r.weapon).name}`;
+  if (r.item) return `${r.item.kind === "weapon" ? "Waffe" : "Rüstung"}: ${ITEM_LIST[r.item.kind].find((x) => x.id === r.item.id).name}`;
   if (r.legend) return "Legendäres Teil";
   const parts = [];
   if (r.gold) parts.push(`${fmt(passGoldBase(s) * r.gold)} Gold`);
@@ -2083,11 +2112,14 @@ const PANELS = {
     const cell = (l, premium) => {
       const r = passReward(l, premium, p.season), list = premium ? p.prem : p.free;
       const got = list.includes(l), locked = l > lvl || (premium && !p.premium);
-      const special = r.skin || r.legend || r.weapon;
+      const special = r.skin || r.legend || r.item;
       const mark = got ? ICONS.check : premium && !p.premium ? "🔒" : "";
-      if (r.weapon) return `<div class="pass-cell wpn ${premium ? "prem" : ""} ${got ? "got" : locked ? "locked" : "ready"} special">
-        <div class="row" style="gap:4px">${mark}<img class="pass-wpn" src="${img("wpn-" + r.weapon)}" alt=""></div>
-        <span>${esc(WEAPONS.find((x) => x.id === r.weapon).name)}</span></div>`;
+      if (r.item) {
+        const it = ITEM_LIST[r.item.kind].find((x) => x.id === r.item.id), isW = r.item.kind === "weapon";
+        return `<div class="pass-cell wpn ${premium ? "prem" : ""} ${got ? "got" : locked ? "locked" : "ready"} special">
+          <div class="row" style="gap:4px">${mark}<img class="${isW ? "pass-wpn" : "pass-arm"}" src="${img(isW ? "wpn-" + it.id : it.img)}" alt=""></div>
+          <span>${esc(it.name)}</span></div>`;
+      }
       return `<div class="pass-cell ${premium ? "prem" : ""} ${got ? "got" : locked ? "locked" : "ready"} ${special ? "special" : ""}">
         ${mark}<span>${esc(passRewardText(r))}</span></div>`;
     };
