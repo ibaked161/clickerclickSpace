@@ -419,7 +419,17 @@ const EXTRA_MONSTERS = [
   ["uhrwerkkaefer", "UHRWERK-KÄFER", "Maschine", "scrap"],
   ["waldkobold", "WALD-KOBOLD", "Kobold", "jungle"],
   ["schatzmimik", "SCHATZ-MIMIK", "Mimik", "desert"],
-  ["kaktusspaeher", "KAKTUS-SPÄHER", "Pflanze", "desert"],
+  ["kaktusspaeher", "KAKTUS-SPÄHER", "Pflanze", "desert"],  // ---- Welle 5 ----
+  ["schrottskorpion", "MESSING-SKORPION", "Skorpion", "desert"],
+  ["runenschildkroete", "RUNEN-SCHILDKRÖTE", "Schildkröte", "desert"],
+  ["aasgeier", "AAS-GEIER", "Vogel", "desert"],
+  ["robohund", "ROBO-HUND", "Maschine", "scrap"],
+  ["giftgoblin", "GIFT-GOBLIN", "Kobold", "scrap"],
+  ["schattenbestie", "SCHATTEN-BESTIE", "Bestie", "void"],
+  ["psiqualle", "PSI-QUALLE", "Qualle", "void"],
+  ["lavaschnecke", "LAVA-SCHNECKE", "Schnecke", "ember"],
+  ["krokokrieger", "KROKO-KRIEGER", "Echse", "jungle"],
+  ["kuerbisscheuche", "KÜRBIS-SCHEUCHE", "Spuk", "frost"],
 ];
 
 const BOSSES = [
