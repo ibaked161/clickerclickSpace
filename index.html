@@ -84,6 +84,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .grow { flex: 1; min-width: 0; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 
 .stars { color: var(--gold); font-size: 14px; letter-spacing: 1px; }
 
@@ -1183,7 +1184,9 @@ const SKINS = [
   { id: "pet-ghost",      kind: "pet",    name: "Geisterhauch",   price: 1500, currency: "gold", filter: "opacity(0.75) brightness(1.3) saturate(0.4)" },
   { id: "pet-rainbow",    kind: "pet",    name: "Regenbogen",     price: 40,   currency: "gems", filter: "hue-rotate(120deg) saturate(1.8)" },
 ];
-const SKIN_SLOT = { hero: "heroSkin", weapon: "weaponSkin", pet: "petSkin" };
+// Reiter im Skin-Shop -> Speicherplatz. Pet 1 und Pet 2 haben je einen eigenen Skin (gleiche Pet-Skins).
+const SKIN_SLOT = { hero: "heroSkin", weapon: "weaponSkin", pet: "petSkin", pet2: "pet2Skin" };
+const skinKind = (tab) => (tab === "pet2" ? "pet" : tab);
 
 // Online-Rangliste (Supabase). Der Schlüssel ist öffentlich und darf im Spiel stehen;
 // die Datenbank erlaubt damit nur die geprüften Funktionen submit_score, get_top und get_rank.
@@ -1455,7 +1458,7 @@ function newGame() {
     dmgLvl: 0, critLvl: 0, critDmgLvl: 0, autoLvl: 0,
     totalKills: 0, bossesDefeated: 0, totalGoldEarned: 0, totalDamage: 0, maxStage: 1,
     gems: 0, lastOnline: 0, achievementTiers: {}, cosmetics: [],
-    heroSkin: "none", weaponSkin: "none", petSkin: "none", sound: true,
+    heroSkin: "none", weaponSkin: "none", petSkin: "none", pet2Skin: "none", sound: true,
     weapons: ["blaster"], armors: ["vest"], pets: [],
     weapon: "blaster", armor: "vest", pet: null, pet2: null, farmBoss: null, stars: {}, online: null,
   };
@@ -1491,6 +1494,12 @@ function sanitize(raw) {
   s.farmBoss = Number.isInteger(s.farmBoss) && isBossStage(s.farmBoss) && s.farmBoss > s.stage ? s.farmBoss : null;
   s.kills = Math.max(0, Math.min(KILLS_PER_STAGE - 1, Math.floor(Number(s.kills)) || 0));
   s.cosmetics = Array.isArray(s.cosmetics) ? s.cosmetics.filter((c) => typeof c === "string") : [];
+  // Früher galt der Pet-Skin für beide Pets: alte Spielstände behalten das Aussehen
+  if (raw.pet2Skin === undefined) s.pet2Skin = s.petSkin;
+  for (const [tab, slot] of Object.entries(SKIN_SLOT)) {
+    const k = skinById(s[slot]);
+    if (s[slot] !== "none" && !(k && k.kind === skinKind(tab) && s.cosmetics.includes(k.id))) s[slot] = "none";
+  }
   s.achievementTiers = s.achievementTiers && typeof s.achievementTiers === "object" ? s.achievementTiers : {};
   s.maxStage = Math.max(Number(s.maxStage) || 1, s.stage);
   for (const k of ["gems", "totalDamage", "lastOnline", "gold", "totalKills", "bossesDefeated", "totalGoldEarned",
@@ -2013,16 +2022,18 @@ function gearClick(kind, id) {
   }
 }
 
-function buySkin(id) {
+function buySkin(id, tab) {
   const k = skinById(id);
   if (!k || S.cosmetics.includes(id) || S[k.currency] < k.price) return;
   UI.preview = null;
-  setState({ ...S, [k.currency]: S[k.currency] - k.price, cosmetics: [...S.cosmetics, id], [SKIN_SLOT[k.kind]]: id });
+  const slot = SKIN_SLOT[tab && skinKind(tab) === k.kind ? tab : k.kind];
+  setState({ ...S, [k.currency]: S[k.currency] - k.price, cosmetics: [...S.cosmetics, id], [slot]: id });
 }
-function equipSkin(kind, id) {
-  if (id !== "none" && (!S.cosmetics.includes(id) || skinById(id)?.kind !== kind)) return;
+function equipSkin(tab, id) {
+  if (!SKIN_SLOT[tab]) return;
+  if (id !== "none" && (!S.cosmetics.includes(id) || skinById(id)?.kind !== skinKind(tab))) return;
   UI.preview = null;
-  setState({ ...S, [SKIN_SLOT[kind]]: id });
+  setState({ ...S, [SKIN_SLOT[tab]]: id });
 }
 
 /* =========================================================
@@ -2177,7 +2188,8 @@ function renderScene() {
   const pv = UI.preview;
   const heroSkin = pv?.kind === "hero" ? pv : skinById(S.heroSkin);
   const weaponSkin = pv?.kind === "weapon" ? pv : skinById(S.weaponSkin);
-  const petSkin = pv?.kind === "pet" ? pv : skinById(S.petSkin);
+  const petSkin = pv?.kind === "pet" && pv.target !== "pet2" ? pv : skinById(S.petSkin);
+  const pet2Skin = pv?.kind === "pet" && pv.target === "pet2" ? pv : skinById(S.pet2Skin);
 
   el.goldText.textContent = fmt(S.gold);
   el.gemText.textContent = fmt(S.gems);
@@ -2207,12 +2219,12 @@ function renderScene() {
   el.weaponImg.classList.toggle("weapon-toned", !!weaponSkin?.tone);
   el.weaponImg.style.setProperty("--tone", weaponSkin?.tone ?? WEAPON_TONE[w.id] ?? "var(--accent)");
 
-  for (const [wrap, image, id] of [[el.petWrap, el.petImg, S.pet], [el.pet2Wrap, el.pet2Img, S.pet2]]) {
+  for (const [wrap, image, id, skin] of [[el.petWrap, el.petImg, S.pet, petSkin], [el.pet2Wrap, el.pet2Img, S.pet2, pet2Skin]]) {
     const pet = petById(id);
     wrap.hidden = !pet;
     if (!pet) continue;
     setSrc(image, img(pet.img));
-    image.style.filter = petSkin?.filter ?? "";
+    image.style.filter = skin?.filter ?? "";
     image.classList.toggle("flip", !!pet.facesLeft);
   }
 
@@ -2385,8 +2397,9 @@ const PANELS = {
   },
 
   shop() {
-    const kind = UI.skinTab, slot = S[SKIN_SLOT[kind]], pet = petById(S.pet), armor = armorById(S.armor);
-    const kinds = [["hero", "HELD"], ["weapon", "WAFFE"], ["pet", "PET"]].map(([k, l]) =>
+    const tab = UI.skinTab, kind = skinKind(tab), slot = S[SKIN_SLOT[tab]], armor = armorById(S.armor);
+    const pet = petById(tab === "pet2" ? S.pet2 : S.pet);
+    const kinds = [["hero", "HELD"], ["weapon", "WAFFE"], ["pet", "PET 1"], ["pet2", "PET 2"]].map(([k, l]) =>
       `<button class="btn sm ${UI.skinTab === k ? "" : "secondary"} pixel t8" data-action="skinTab" data-arg="${k}">${l}</button>`).join("");
     const rows = SKINS.filter((k) => k.kind === kind).map((k) => {
       const owned = S.cosmetics.includes(k.id), active = slot === k.id, money = k.currency === "gold" ? S.gold : S.gems;
@@ -2397,14 +2410,17 @@ const PANELS = {
         <div class="grow"><div class="ink">${esc(k.name)}</div><div class="dim" style="font-size:16px;margin-top:4px">${k.currency === "gold" ? `● ${fmt(k.price)} Gold` : `✧ ${k.price} Gems`}</div></div>
         <div class="col" style="gap:4px">
           <button class="btn sm secondary" data-action="preview" data-arg="${k.id}">${UI.preview?.id === k.id ? "Ende" : "Vorschau"}</button>
-          ${owned ? `<button class="btn sm" data-action="equipSkin" data-kind="${kind}" data-arg="${k.id}" ${active ? "disabled" : ""}>${active ? "Aktiv" : "Anlegen"}</button>`
-                  : `<button class="btn sm" data-action="buySkin" data-arg="${k.id}" ${money < k.price ? "disabled" : ""}>Kaufen</button>`}
+          ${owned ? `<button class="btn sm" data-action="equipSkin" data-kind="${tab}" data-arg="${k.id}" ${active ? "disabled" : ""}>${active ? "Aktiv" : "Anlegen"}</button>`
+                  : `<button class="btn sm" data-action="buySkin" data-kind="${tab}" data-arg="${k.id}" ${money < k.price ? "disabled" : ""}>Kaufen</button>`}
         </div>
       </div>`;
     }).join("");
-    return `<div class="grid3">${kinds}</div>
+    const petHint = kind === "pet" && !pet
+      ? `<div class="dim center" style="font-size:16px">${tab === "pet2" ? "Kein zweites Pet ausgerüstet – der Skin gilt, sobald du eines ausrüstest." : "Kein Pet ausgerüstet."}</div>`
+      : kind === "pet" ? `<div class="dim center" style="font-size:16px">Skin für ${esc(pet.name)} · gekaufte Pet-Skins gelten für Pet 1 und Pet 2</div>` : "";
+    return `<div class="grid4">${kinds}</div>${petHint}
       ${UI.preview ? `<div class="card sel accent center" style="font-size:16px">Vorschau: ${esc(UI.preview.name)} – siehe Kampfszene</div>` : ""}
-      <button class="item ${slot === "none" ? "rr-blue" : ""}" style="justify-content:space-between" data-action="equipSkin" data-kind="${kind}" data-arg="none">
+      <button class="item ${slot === "none" ? "rr-blue" : ""}" style="justify-content:space-between" data-action="equipSkin" data-kind="${tab}" data-arg="none">
         <span class="ink">Standard</span><span class="accent">${slot === "none" ? "AKTIV" : "Anlegen"}</span>
       </button>
       ${rows}<div class="dim center" style="font-size:16px">Gems verdienst du mit Erfolgen und Tagesbelohnungen.</div>`;
@@ -2576,8 +2592,8 @@ const ACTIONS = {
   claimAch() { setState(claimAchievements(S)); },
   gearTab(k) { UI.gearTab = k; },
   skinTab(k) { UI.skinTab = k; UI.preview = null; },
-  preview(id) { UI.preview = UI.preview?.id === id ? null : skinById(id); },
-  buySkin(id) { buySkin(id); },
+  preview(id) { UI.preview = UI.preview?.id === id ? null : { ...skinById(id), target: UI.skinTab }; },
+  buySkin(id, btn) { buySkin(id, btn.dataset.kind); },
   equipSkin(id, btn) { equipSkin(btn.dataset.kind, id); },
   gift() {
     const e = engagement(S), idx = e.giftCount % 7;

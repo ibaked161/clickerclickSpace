@@ -64,6 +64,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .grow { flex: 1; min-width: 0; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 
 .stars { color: var(--gold); font-size: 14px; letter-spacing: 1px; }
 
