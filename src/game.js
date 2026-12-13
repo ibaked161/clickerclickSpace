@@ -438,7 +438,17 @@ const EXTRA_MONSTERS = [
   ["krabbengolem", "KRABBEN-GOLEM", "Golem", "desert"],
   ["klingenmantis", "KLINGEN-MANTIS", "Insekt", "jungle"],
   ["schleimwurm", "SCHLEIM-WURM", "Schleim", "frost"],
-  ["schlundmonster", "SCHLUND-MONSTER", "Bestie", "ember"],
+  ["schlundmonster", "SCHLUND-MONSTER", "Bestie", "ember"],  // ---- Welle 7: Wüstenruinen ----
+  ["obeliskgolem", "OBELISK-GOLEM", "Golem", "desert"],
+  ["mumie", "MUMIE", "Untoter", "desert"],
+  ["krugschlange", "KRUG-SCHLANGE", "Schlange", "desert"],
+  ["flugskarabaeus", "FLUG-SKARABÄUS", "Käfer", "desert"],
+  ["sanddschinn", "SAND-DSCHINN", "Geist", "desert"],
+  ["schakalkrieger", "SCHAKAL-KRIEGER", "Untoter", "desert"],
+  ["mistkaefer", "PILLEN-DREHER", "Käfer", "desert"],
+  ["pharaonenmaske", "PHARAONEN-MASKE", "Fluch", "desert"],
+  ["sphinx", "SPHINX", "Bestie", "desert"],
+  ["wuestenwurm", "WÜSTEN-WURM", "Wurm", "desert"],
 ];
 
 const BOSSES = [
