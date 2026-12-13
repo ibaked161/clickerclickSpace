@@ -126,6 +126,33 @@ const WEAPONS = [
   { id: "totenkopfkanone", name: "Seelenschädel-Kanone", cost: 1600000000000000, dmgMult: 24.5, critDmgAdd: 2.5, goldMult: 1.8, rarity: "orange", pattern: "orb", shot: "c-hp" },
   { id: "teslaklaue", name: "Tesla-Klaue", cost: 3100000000000000, dmgMult: 25.0, goldMult: 2.9, rarity: "orange", pattern: "beam", shot: "c-accent" },
   { id: "drachenfluegel", name: "Blutdrachen-Schwinge", cost: 5900000000000000, dmgMult: 25.6, critAdd: 14, critDmgAdd: 2, rarity: "orange", pattern: "burst", shot: "c-crit" },
+  // ---- Beute-Waffen (Welle 5) ----
+  { id: "spulenblaster", name: "Spulen-Blaster", cost: null, dmgMult: 1.8, rarity: "green", pattern: "bolt", shot: "c-accent", },
+  { id: "kryokarabiner", name: "Kryo-Karabiner", cost: null, dmgMult: 2, critAdd: 3, rarity: "green", pattern: "bolt", shot: "c-ink", },
+  { id: "railgewehr", name: "Rail-Gewehr", cost: null, dmgMult: 3, critAdd: 6, rarity: "blue", pattern: "beam", shot: "c-gold", },
+  { id: "glutkanone", name: "Glut-Kanone", cost: null, dmgMult: 3.4, critDmgAdd: 0.8, rarity: "blue", pattern: "orb", shot: "c-crit", },
+  { id: "raketensalve", name: "Raketen-Salve", cost: null, dmgMult: 3.8, rarity: "blue", pattern: "burst", shot: "c-gold", },
+  { id: "toxinwerfer", name: "Toxin-Werfer", cost: null, dmgMult: 5, goldMult: 1.3, rarity: "red", pattern: "spread", shot: "c-hp", },
+  { id: "praezisionssniper", name: "Präzisions-Sniper", cost: null, dmgMult: 5.5, critAdd: 12, rarity: "red", pattern: "beam", shot: "c-accent", },
+  { id: "plasmamoerser", name: "Plasma-Mörser", cost: null, dmgMult: 6, critDmgAdd: 1.2, rarity: "red", pattern: "orb", shot: "c-accent", },
+  { id: "lasersniper", name: "Laser-Sniper", cost: null, dmgMult: 8, critAdd: 14, rarity: "orange", pattern: "beam", shot: "c-magic", },
+  { id: "giftgatling", name: "Gift-Gatling", cost: null, dmgMult: 9, goldMult: 1.4, rarity: "orange", pattern: "burst", shot: "c-hp", },
+  // ---- Battle Pass Saison 1 (nach Saisonende: Boss-Beute) ----
+  { id: "helixgewehr", name: "Helix-Gewehr", cost: null, dmgMult: 4, critAdd: 6, rarity: "blue", pattern: "beam", shot: "c-accent", season: 1, },
+  { id: "sonnenlanze", name: "Sonnen-Lanze", cost: null, dmgMult: 6, critAdd: 8, rarity: "red", pattern: "beam", shot: "c-gold", season: 1, },
+  { id: "frostkanone", name: "Frost-Kanone", cost: null, dmgMult: 7, critDmgAdd: 1.5, rarity: "red", pattern: "orb", shot: "c-ink", season: 1, },
+  { id: "donnerschrot", name: "Donner-Schrot", cost: null, dmgMult: 8, critAdd: 8, rarity: "red", pattern: "spread", shot: "c-accent", season: 1, },
+  { id: "goldgatling", name: "Gold-Gatling", cost: null, dmgMult: 11, goldMult: 1.6, rarity: "orange", pattern: "burst", shot: "c-gold", season: 1, },
+  { id: "singularitaet", name: "Singularitäts-Werfer", cost: null, dmgMult: 6, critDmgAdd: 1.5, rarity: "red", pattern: "orb", shot: "c-magic", season: 1, },
+  { id: "biostachler", name: "Bio-Stachler", cost: null, dmgMult: 6.5, goldMult: 1.3, rarity: "red", pattern: "spread", shot: "c-hp", season: 1, },
+  { id: "blitzgreifer", name: "Blitz-Greifer", cost: null, dmgMult: 7.5, critAdd: 10, rarity: "red", pattern: "beam", shot: "c-accent", season: 1, },
+  { id: "schattenkanone", name: "Schatten-Kanone", cost: null, dmgMult: 9, critAdd: 10, rarity: "orange", pattern: "orb", shot: "c-magic", season: 1, },
+  { id: "fusionswerfer", name: "Fusions-Werfer", cost: null, dmgMult: 10, critDmgAdd: 2, rarity: "orange", pattern: "orb", shot: "c-gold", season: 1, },
+  { id: "feuergatling", name: "Feuer-Gatling", cost: null, dmgMult: 11, critAdd: 12, rarity: "orange", pattern: "burst", shot: "c-crit", season: 1, },
+  { id: "leereklinge", name: "Leere-Klinge", cost: null, dmgMult: 12, critAdd: 12, critDmgAdd: 2, rarity: "orange", pattern: "beam", shot: "c-magic", season: 1, },
+  { id: "amethystkarabiner", name: "Amethyst-Karabiner", cost: null, dmgMult: 13, critDmgAdd: 2.5, rarity: "orange", pattern: "burst", shot: "c-magic", season: 1, },
+  { id: "sturmminigun", name: "Sturm-Minigun", cost: null, dmgMult: 14, critAdd: 14, goldMult: 1.4, rarity: "orange", pattern: "burst", shot: "c-crit", season: 1, },
+  { id: "infernorohr", name: "Inferno-Rohr", cost: null, dmgMult: 16, critAdd: 15, critDmgAdd: 3, rarity: "orange", pattern: "orb", shot: "c-crit", season: 1, },
 ];
 
 const PATTERN_LABEL = { bolt: "Einzelschuss", burst: "3er-Salve", spread: "5 Schrotkugeln", beam: "Strahl", orb: "Energiekugel" };
@@ -137,7 +164,8 @@ function weaponDesc(w) {
   if (w.critAdd) parts.push(`+${w.critAdd}% Krit-Chance`);
   if (w.critDmgAdd) parts.push(`+${w.critDmgAdd}× Krit-Schaden`);
   if (w.goldMult) parts.push(`+${Math.round((w.goldMult - 1) * 100)}% Gold`);
-  if (w.cost === null) parts.push("seltene Beute");
+  if (w.season) parts.push(passSeason() > w.season ? `Boss-Beute (Battle Pass S${w.season})` : `Battle Pass Saison ${w.season}`);
+  else if (w.cost === null) parts.push("seltene Beute");
   return parts.join(" · ");
 }
 WEAPONS.forEach((w) => { if (!w.desc) w.desc = weaponDesc(w); });
@@ -624,7 +652,7 @@ const DAILY_GIFTS = [5, 8, 10, 12, 15, 20, 30];  // Gems für Tag 1–7
 
 /* ---- Battle Pass: Saisons à 4 Wochen, 50 Stufen, Gratis- und Premium-Reihe ---- */
 const PASS = {
-  epoch: Date.UTC(2026, 11, 13),   // Start Saison 1 (UTC)
+  epoch: Date.UTC(2026, 11, 13),   // Start Saison 1 (UTC) – gleicher Wert in passSeason()
   seasonDays: 28,
   levels: 50,
   xpPerLevel: 1000,
@@ -642,7 +670,14 @@ const PASS_QUESTS = [
 const PASS_SKIN_FREE = { 25: "hero-frost" };
 const PASS_SKIN_PREMIUM = { 10: "pet-gold", 20: "weapon-toxic", 30: "hero-crimson", 40: "pet-void", 50: "hero-gold" };
 /** Belohnung einer Pass-Stufe (gold = so viele Gegner-Kills auf der Höchststufe) */
-function passReward(level, premium) {
+// Waffen je Saison: Stufe -> Waffen-ID
+const PASS_ITEMS = {
+  1: { free: { 8: "helixgewehr", 18: "sonnenlanze", 28: "frostkanone", 38: "donnerschrot", 48: "goldgatling" },
+       prem: { 3: "singularitaet", 7: "biostachler", 13: "blitzgreifer", 17: "schattenkanone", 23: "fusionswerfer", 27: "feuergatling", 33: "leereklinge", 37: "amethystkarabiner", 43: "sturmminigun", 47: "infernorohr" } },
+};
+function passReward(level, premium, season = passSeason()) {
+  const item = PASS_ITEMS[season]?.[premium ? "prem" : "free"]?.[level];
+  if (item) return { weapon: item };
   if (!premium) {
     if (PASS_SKIN_FREE[level]) return { skin: PASS_SKIN_FREE[level] };
     if (level % 10 === 0) return { gems: 25, chests: 2 };
@@ -1051,7 +1086,8 @@ function engagement(s, now = Date.now()) {
 }
 
 /** Battle-Pass-Zustand der laufenden Saison (neue Saison/Woche setzt zurück) */
-const passSeason = (now = Date.now()) => Math.max(1, Math.floor((now - PASS.epoch) / (PASS.seasonDays * 864e5)) + 1);
+// Funktionsdeklaration (wird vorgezogen), weil schon die Waffenliste beim Laden die Saison braucht
+function passSeason(now = Date.now()) { return Math.max(1, Math.floor((now - Date.UTC(2026, 11, 13)) / (28 * 864e5)) + 1); }
 const passSeasonEnd = (season) => PASS.epoch + season * PASS.seasonDays * 864e5;
 const passWeek = (now = Date.now()) => Math.max(0, Math.floor((now - PASS.epoch) / (7 * 864e5)));
 function passState(s, now = Date.now()) {
@@ -1112,6 +1148,11 @@ function grantPassReward(s, r) {
     return { save: s.cosmetics.includes(r.skin) ? { ...s, gems: s.gems + 50 } : { ...s, cosmetics: [...s.cosmetics, r.skin] },
              text: s.cosmetics.includes(r.skin) ? "50 Gems" : `Skin „${k.name}“` };
   }
+  if (r.weapon) {
+    const w = WEAPONS.find((x) => x.id === r.weapon);
+    const g = grantItem(s, "weapon", w.id);
+    return { save: g.save, text: `${w.name}${g.isNew ? " (neu!)" : ` ★${g.stars}`}` };
+  }
   if (r.legend) {
     const pick = randomItem(s, "orange");
     if (!pick) return { save: { ...s, gems: s.gems + 100 }, text: "100 Gems" };
@@ -1130,6 +1171,7 @@ function grantPassReward(s, r) {
 const passGoldBase = (s) => monsterGold(Math.max(1, s.maxStage - (isBossStage(s.maxStage) ? 1 : 0)));
 function passRewardText(r, s = S) {
   if (r.skin) return `Skin: ${skinById(r.skin).name}`;
+  if (r.weapon) return `Waffe: ${WEAPONS.find((x) => x.id === r.weapon).name}`;
   if (r.legend) return "Legendäres Teil";
   const parts = [];
   if (r.gold) parts.push(`${fmt(passGoldBase(s) * r.gold)} Gold`);
@@ -1146,7 +1188,7 @@ function claimPassAll(s) {
       const list = premium ? "prem" : "free";
       if (premium && !p.premium) continue;
       if (p[list].includes(l)) continue;
-      const r = grantPassReward(save, passReward(l, premium));
+      const r = grantPassReward(save, passReward(l, premium, p.season));
       p = { ...p, [list]: [...p[list], l] };
       save = { ...r.save, pass: p };
       texts.push(r.text);
@@ -1241,9 +1283,11 @@ function rollRarity(odds) {
   return odds[odds.length - 1].rarity;
 }
 /** Zufälliges Teil (Waffe, Rüstung oder Pet), das noch nicht ★5 ist – optional nur einer Seltenheit */
-function randomItem(s, rarity) {
+/** Battle-Pass-Teile: während ihrer Saison nur im Pass, danach nur als Boss-Beute */
+const inPool = (x, source) => !x.season || (source === "boss" && passSeason() > x.season);
+function randomItem(s, rarity, source = "any") {
   const pool = Object.entries(ITEM_LIST).flatMap(([kind, list]) =>
-    list.filter((x) => (!rarity || x.rarity === rarity) && !isMaxed(s, kind, x.id)).map((x) => ({ kind, id: x.id, name: x.name })));
+    list.filter((x) => inPool(x, source) && (!rarity || x.rarity === rarity) && !isMaxed(s, kind, x.id)).map((x) => ({ kind, id: x.id, name: x.name })));
   return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
 }
 const bossGems = (stage) => Math.min(250, 30 + Math.floor(stage / BOSS_EVERY) * 5);
@@ -1253,7 +1297,7 @@ function rollLoot(s, boss, mimic = false) {
   if (boss) {
     const gems = { kind: "gems", amount: bossGems(s.stage), name: `${bossGems(s.stage)} Gems` };
     if (Math.random() < BOSS_GEM_CHANCE) return gems;
-    return randomItem(s, rollRarity(BOSS_ODDS)) || randomItem(s) || gems;
+    return randomItem(s, rollRarity(BOSS_ODDS), "boss") || randomItem(s, null, "boss") || gems;
   }
   if (Math.random() >= (mimic ? MIMIC_LOOT_CHANCE : LOOT_DROP_CHANCE)) return null;
   return randomItem(s);
@@ -2037,11 +2081,15 @@ const PANELS = {
         <div class="dim" style="font-size:16px;margin-top:4px">${fmt(prog)}/${fmt(q.goal)}</div></div>`;
     }).join("");
     const cell = (l, premium) => {
-      const r = passReward(l, premium), list = premium ? p.prem : p.free;
+      const r = passReward(l, premium, p.season), list = premium ? p.prem : p.free;
       const got = list.includes(l), locked = l > lvl || (premium && !p.premium);
-      const special = r.skin || r.legend;
+      const special = r.skin || r.legend || r.weapon;
+      const mark = got ? ICONS.check : premium && !p.premium ? "🔒" : "";
+      if (r.weapon) return `<div class="pass-cell wpn ${premium ? "prem" : ""} ${got ? "got" : locked ? "locked" : "ready"} special">
+        <div class="row" style="gap:4px">${mark}<img class="pass-wpn" src="${img("wpn-" + r.weapon)}" alt=""></div>
+        <span>${esc(WEAPONS.find((x) => x.id === r.weapon).name)}</span></div>`;
       return `<div class="pass-cell ${premium ? "prem" : ""} ${got ? "got" : locked ? "locked" : "ready"} ${special ? "special" : ""}">
-        ${got ? ICONS.check : premium && !p.premium ? "🔒" : ""}<span>${esc(passRewardText(r))}</span></div>`;
+        ${mark}<span>${esc(passRewardText(r))}</span></div>`;
     };
     // Zuerst die Stufen um den aktuellen Stand, damit man nicht weit scrollen muss
     const rows = Array.from({ length: PASS.levels }, (_, i) => i + 1).map((l) =>
