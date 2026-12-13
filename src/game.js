@@ -341,7 +341,6 @@ const EXTRA_MONSTERS = [
   ["flammenstier", "FLAMMEN-STIER", "Bestie", "ember"],
   ["waechterkugel", "WÄCHTER-KUGEL", "Drohne", "frost"],
   ["lavadaemon", "LAVA-DÄMON", "Dämon", "ember"],
-  ["fresspflanze", "FRESS-PFLANZE", "Pflanze", "jungle"],
   ["krabbelmech", "KRABBEL-MECH", "Roboter", "void"],
   ["frostspuk2", "EIS-SPUK", "Geist", "frost"],
   ["magmaklotz", "MAGMA-KLOTZ", "Golem", "ember"],
@@ -374,7 +373,6 @@ const EXTRA_MONSTERS = [
   ["kaktusbeisser", "KAKTUS-BEISSER", "Pflanze", "ember"],
   ["geisterritter", "GEISTER-RITTER", "Geist", "frost"],
   ["lavaskorpion", "LAVA-SKORPION", "Skorpion", "ember"],
-  ["gottesanbeterin", "GOTTESANBETERIN", "Insekt", "jungle"],
   ["kanonenkrabbe", "KANONEN-KRABBE", "Krabbe", "ember"],
   ["mimiktruhe", "MIMIK-TRUHE", "Mimik", "void"],
   ["frostdrache", "FROST-DRACHE", "Drache", "frost"],
@@ -387,7 +385,6 @@ const EXTRA_MONSTERS = [
   ["gewitterwolke", "GEWITTER-WOLKE", "Elementar", "frost"],
   ["uhrwerkspinne", "UHRWERK-SPINNE", "Roboter", "void"],
   ["runengolem", "RUNEN-GOLEM", "Golem", "jungle"],
-  ["giftkobra", "GIFT-KOBRA", "Schlange", "jungle"],
   ["infernodrache", "INFERNO-DRACHE", "Drache", "ember"],
   ["leereauge", "LEERE-AUGE", "Krake", "void"],
   ["obsidiangolem", "OBSIDIAN-GOLEM", "Golem", "ember"],
@@ -523,8 +520,7 @@ const BOSSES = [
 // Welten wechseln alle 5 Stufen; dieselben Bilder werden per Farbfilter umgefärbt
 const BIOMES = [
   { id: "jungle", name: "SMARAGD-DSCHUNGEL", bg: "bg", sceneFilter: "none", monsterFilter: "none", grassFilter: "brightness(1.4) saturate(0.8)", particle: "leaf", tone: 440,
-    monsterNames: ["MOOS-SPROSS", "WISP-WICHTEL", "PILZ-PUMMEL", "MINI-DRACHO"],
-    monsters: ["slime", "wisp", "shroom", "dracho"] },
+    monsterNames: [], monsters: [] },   // nur noch neue Gegner (Klassiker gibt es hier nicht mehr)
   { id: "frost", name: "FROSTGIPFEL", bg: "bg", sceneFilter: "hue-rotate(150deg) saturate(0.65) brightness(1.12)", monsterFilter: "hue-rotate(150deg) saturate(0.9)", grassFilter: "hue-rotate(60deg) saturate(0.3) brightness(1.7)", particle: "snow", tone: 523,
     monsterNames: ["EIS-GLIBBER", "FROST-SPUK", "SCHNEE-PILZ", "KRISTALL-DRACHO"],
     monsters: ["slime", "grille", "wisp", "larve", "shroom", "panzerkaefer", "dracho"] },
