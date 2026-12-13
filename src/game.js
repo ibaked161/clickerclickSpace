@@ -23,6 +23,7 @@ const ELITE_HP_MULT = 2.5;       // 5. Gegner jeder Stufe ist ein Elite
 const BOSS_TIME_MS = 30000;      // Zeitlimit für Bosse
 const PET_INTERVAL_MS = 1000;
 const COMBO_WINDOW_MS = 1600;
+const COMBO_HIDDEN = true;      // Combo-Anzeige aus (Zähler läuft weiter, ohne Wirkung)
 const KILLS_PER_STAGE = 5;
 const BOSS_EVERY = 5;            // jede 5. Stufe ist ein Boss
 const MONSTERS_PER_CHEST = 25;
@@ -1868,9 +1869,9 @@ function renderScene() {
   el.monIdle.classList.toggle("elite", elite);
   el.monHit.style.filter = !boss && monster.recolor ? biome.monsterFilter : "";
 
-  // Combo-Anzeige
-  el.combo.hidden = UI.combo < 3;
-  if (UI.combo >= 3 && el.combo.dataset.c !== String(UI.combo)) {
+  // Combo-Anzeige (vorerst ausgeblendet – die Combo bringt keinen Bonus)
+  el.combo.hidden = COMBO_HIDDEN || UI.combo < 3;
+  if (!COMBO_HIDDEN && UI.combo >= 3 && el.combo.dataset.c !== String(UI.combo)) {
     el.combo.dataset.c = UI.combo;
     const word = UI.combo >= 30 ? "LEGENDE!" : UI.combo >= 15 ? "UNAUFHALTSAM!" : UI.combo >= 8 ? "PERFEKT!" : "WEITER SO!";
     el.combo.innerHTML = `<div class="pixel t12 gold" data-c="${UI.combo}">${UI.combo}× COMBO</div><div class="ink" style="font-size:16px">${word}</div>`;
