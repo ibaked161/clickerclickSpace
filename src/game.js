@@ -830,22 +830,105 @@ function grantItem(s, kind, id) {
 }
 
 /** Die ausgerüsteten Pets (0, 1 oder 2) – Platz 1 = s.pet, Platz 2 = s.pet2 – inklusive Sterne */
-const equippedPets = (s) => [s.pet, s.pet2].map(petById).filter(Boolean).map((p) => withStars(s, "pet", p));
+const equippedPets = (s) => [s.pet, s.pet2].map(petById).filter(Boolean).map((p) => withPetLevel(s, withStars(s, "pet", p)));
+
+/* ---------- Set-Boni: Waffe + Rüstung aus demselben Thema ---------- */
+const SETS = [
+  { id: "frost",  name: "Frost",        bonus: { dmgMult: 1.25, critAdd: 10 },
+    weapons: ["kryowerfer", "kryokarabiner", "frostkanone"],
+    armors: ["frostritter", "gletscherpaladin", "eisandroid", "arktismech", "eiskristall", "frostherold", "frostkristall", "nordritter"] },
+  { id: "glut",   name: "Glut & Feuer", bonus: { dmgMult: 1.3, critDmgAdd: 1 },
+    weapons: ["gatling", "vulkangatling", "flammenwerfer", "phoenix", "lavaaxt", "glutkanone", "feuergatling", "infernorohr"],
+    armors: ["ember", "lavakruste", "flammengarde", "phoenixruestung", "glutchampion", "magmafuerst"] },
+  { id: "gift",   name: "Gift",         bonus: { goldMult: 1.4, dmgMult: 1.2 },
+    weapons: ["toxinkanone", "toxinwerfer", "giftgatling", "biostachler"],
+    armors: ["giftanzug", "toxikanzug", "giftschutz"] },
+  { id: "leere",  name: "Leere & Schatten", bonus: { critAdd: 15, critDmgAdd: 1.5 },
+    weapons: ["leeregewehr", "singularitaet", "leereklinge", "schattenkanone", "amethystkarabiner"],
+    armors: ["leerefuerst", "leeremoench", "shadow", "schattenmoench", "schattenninja", "nachtninja", "schattensamurai", "amethyst", "violettgarde"] },
+  { id: "gold",   name: "Gold",         bonus: { goldMult: 1.6 },
+    weapons: ["goldtrichter", "goldgatling", "sonnenlanze"],
+    armors: ["walkuere", "goldmech", "goldritter", "sonnenkoenig", "paladin", "koenigderkoenige"] },
+  { id: "dampf",  name: "Dampf & Messing", bonus: { dmgMult: 1.25, goldMult: 1.25 },
+    weapons: ["donnerbuechse", "kreissaege", "teslaklaue"],
+    armors: ["dampfmech", "messingtaucher", "kupferkessel", "erfinder", "dampftaucher"] },
+  { id: "drache", name: "Drachen",      bonus: { dmgMult: 1.35, critAdd: 10 },
+    weapons: ["drachenpistole", "drachenfluegel"],
+    armors: ["dragon", "drachenschuppe", "drachenschuppe2", "echsenmensch"] },
+  { id: "knochen", name: "Knochen",     bonus: { critDmgAdd: 2 },
+    weapons: ["knochenbuechse", "totenkopfkanone"],
+    armors: ["knochenlord", "skelettkostuem", "totenkopfkoenig", "knochenkrieger"] },
+  { id: "tiefsee", name: "Tiefsee",     bonus: { goldMult: 1.3, dmgMult: 1.2 },
+    weapons: ["korallenharpune"],
+    armors: ["taucher", "tiefseetaucher", "tiefseemech", "aqualaeufer"] },
+  { id: "sturm",  name: "Sturm & Blitz", bonus: { dmgMult: 1.25, critAdd: 12 },
+    weapons: ["shotgun", "donnerschrot", "blitzgreifer", "sturmkanone", "sturmminigun"],
+    armors: ["sturmruestung", "sturmpanzer", "blitzlaeufer", "blitzpilot", "sturmflieger"] },
+  { id: "dschungel", name: "Dschungel", bonus: { goldMult: 1.2, dmgMult: 1.15 },
+    weapons: ["blaster"],
+    armors: ["vest", "waldlaeufer", "druide", "laubtarnung", "waldtreant", "jadekrieger", "smaragd", "jadegeneral", "moorwaechter"] },
+  { id: "cyber",  name: "Neon & Cyber", bonus: { dmgMult: 1.2, critAdd: 8 },
+    weapons: ["cyberkarabiner", "photonenpistole", "railgewehr", "spulenblaster", "lasersniper", "pulsar", "helixgewehr", "plasmamoerser", "fusionswerfer"],
+    armors: ["neon", "cyber", "neonninja", "neonlaeufer", "androidenhuelle", "azurmech", "plasmaritter", "weltraumpilot", "sternenpilot", "kosmos", "raketenanzug"] },
+  { id: "wueste", name: "Wüste",        bonus: { goldMult: 1.3, critAdd: 8 },
+    weapons: ["skarabaeus"],
+    armors: ["pharao", "sandstein", "nomade", "grabwaechter", "wuestenwanderer"] },
+];
+const SET_OF = {};
+for (const set of SETS) { for (const w of set.weapons) SET_OF["weapon:" + w] = set; for (const a of set.armors) SET_OF["armor:" + a] = set; }
+const setOf = (kind, id) => SET_OF[kind + ":" + id] ?? null;
+/** Aktives Set: Waffe und Rüstung gehören zum selben Set */
+const activeSet = (s) => { const w = setOf("weapon", s.weapon); return w && w === setOf("armor", s.armor) ? w : null; };
+function bonusText(b) {
+  const p = [];
+  if (b.dmgMult) p.push(`+${Math.round((b.dmgMult - 1) * 100)} % Schaden`);
+  if (b.goldMult) p.push(`+${Math.round((b.goldMult - 1) * 100)} % Gold`);
+  if (b.critAdd) p.push(`+${b.critAdd} % Krit`);
+  if (b.critDmgAdd) p.push(`+${b.critDmgAdd}× Krit-Schaden`);
+  return p.join(" · ");
+}
+
+/* ---------- Bestiarium: jeder besiegte Gegner/Boss wird eingetragen ---------- */
+const DEX_GOLD_PER_ENTRY = 0.005;   // +0,5 % Gold pro entdecktem Eintrag
+const DEX_MILESTONES = [
+  { n: 10, gems: 20, chests: 0 }, { n: 25, gems: 40, chests: 1 }, { n: 50, gems: 75, chests: 2 },
+  { n: 75, gems: 100, chests: 2 }, { n: 100, gems: 150, chests: 3 }, { n: 125, gems: 200, chests: 3 },
+  { n: 150, gems: 250, chests: 4 }, { n: 175, gems: 300, chests: 4 }, { n: 200, gems: 500, chests: 5, legend: true },
+];
+const dexKey = (boss, monster) => (boss ? "b:" + boss.id : "m:" + monster.id);
+/** Alle Einträge des Bestiariums (Gegner nach Welt, dann Bosse) – wird beim ersten Zugriff gebaut */
+let DEX_CACHE = null;
+const dexEntries = () => DEX_CACHE ??= [
+  ...[...new Map(BIOMES.flatMap((b) => b.monsters.map((id) => [id, b.id]))).entries()].map(([id, group]) =>
+    ({ key: "m:" + id, group, name: MONSTERS[id].name, img: MONSTERS[id].img })),
+  ...BOSSES.map((b) => ({ key: "b:" + b.id, group: "boss", name: b.name, img: b.img })),
+];
+const dexCount = (s) => Object.keys(s.dex || {}).length;
+const dexGoldMult = (s) => 1 + dexCount(s) * DEX_GOLD_PER_ENTRY;
+
+/* ---------- Pet-Level: ausgerüstete Pets sammeln XP durch Kills ---------- */
+const PET_MAX_LEVEL = 50;
+const PET_XP = { kill: 1, boss: 10 };
+const PET_LEVEL_BONUS = 0.05;       // +5 % Angriff pro Level
+const petLevel = (s, id) => Math.min(PET_MAX_LEVEL, 1 + Math.floor(Math.sqrt((s.petXp?.[id] || 0) / 20)));
+const petLevelXp = (lvl) => 20 * (lvl - 1) ** 2;   // Gesamt-XP, ab der ein Level erreicht ist
+const withPetLevel = (s, p) => (p ? { ...p, attackShare: p.attackShare * (1 + PET_LEVEL_BONUS * (petLevel(s, p.id) - 1)) } : p);
 
 /** Gesamtboni aus Waffe, Rüstung, beiden Pets und Prestige */
 function bonuses(s) {
   const w = withStars(s, "weapon", weaponById(s.weapon)), a = withStars(s, "armor", armorById(s.armor)), pets = equippedPets(s), pm = prestigeMult(s);
   const prod = (key) => pets.reduce((m, p) => m * (p[key] ?? 1), 1);
   const sum = (key) => pets.reduce((n, p) => n + (p[key] ?? 0), 0);
+  const set = activeSet(s)?.bonus ?? {};
   return {
-    dmgMult: w.dmgMult * (a.dmgMult ?? 1) * prod("dmgMult") * pm,
-    goldMult: (a.goldMult ?? 1) * prod("goldMult") * (w.goldMult ?? 1) * pm,
-    critAdd: sum("critAdd") + (w.critAdd ?? 0) + (a.critAdd ?? 0),
-    critDmgAdd: (a.critDmgAdd ?? 0) + (w.critDmgAdd ?? 0) + sum("critDmgAdd"),
+    dmgMult: w.dmgMult * (a.dmgMult ?? 1) * prod("dmgMult") * pm * (set.dmgMult ?? 1),
+    goldMult: (a.goldMult ?? 1) * prod("goldMult") * (w.goldMult ?? 1) * pm * (set.goldMult ?? 1) * dexGoldMult(s),
+    critAdd: sum("critAdd") + (w.critAdd ?? 0) + (a.critAdd ?? 0) + (set.critAdd ?? 0),
+    critDmgAdd: (a.critDmgAdd ?? 0) + (w.critDmgAdd ?? 0) + sum("critDmgAdd") + (set.critDmgAdd ?? 0),
   };
 }
 const petDamage = (s, p) =>
-  p ? Math.max(1, Math.round(tapDamage(s.dmgLvl) * bonuses(s).dmgMult * withStars(s, "pet", p).attackShare)) : 0;
+  p ? Math.max(1, Math.round(tapDamage(s.dmgLvl) * bonuses(s).dmgMult * withPetLevel(s, withStars(s, "pet", p)).attackShare)) : 0;
 
 /** Zahlen kurz schreiben: 1.2K, 35M … */
 function fmt(n) {
@@ -888,6 +971,59 @@ function nameProblem(name) {
     return "Dieser Name ist nicht erlaubt";
   return "";
 }
+
+/* ---------- Welt-Boss: gemeinsamer Boss aller Spieler (jede Woche neu) ---------- */
+const WB_REWARD = {
+  defeated: { gems: 150, chests: 3, legend: true },
+  survived: { gems: 40, chests: 1, legend: false },
+  top3Gems: 100,
+};
+const WB_MAX_TAPS_PER_S = 12;
+const WB = {
+  state: null, prev: null, pending: 0, lastFetch: 0, busy: false, error: "", taps: [],
+  perHit: (s) => 1 + Math.floor(s.maxStage / 10),
+  boss: (cycle) => BOSSES[BOSSES.length - 10 + ((cycle - 1) % 10)],
+  /** Antwort prüfen: nur erwartete Felder und Typen übernehmen */
+  clean(j) {
+    if (!j || typeof j !== "object") return null;
+    const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+    return {
+      cycle: Math.max(1, Math.floor(num(j.cycle))), current: Math.max(1, Math.floor(num(j.current))),
+      maxHp: Math.max(1, num(j.max_hp)), damage: num(j.damage), defeated: j.defeated === true,
+      endsAt: num(j.ends_at), participants: num(j.participants),
+      top: (Array.isArray(j.top) ? j.top : []).slice(0, 10).map((r) => ({ name: String(r?.name ?? "?").slice(0, 16), points: num(r?.points) })),
+      myPoints: num(j.my_points), myRank: Number.isInteger(j.my_rank) ? j.my_rank : null,
+    };
+  },
+  async refresh() {
+    if (!S.online || this.busy) return;
+    this.busy = true;
+    try {
+      this.state = this.clean(await Online.rpc("world_boss_state", { p_player: S.online.id }));
+      if (this.state?.current > 1) this.prev = this.clean(await Online.rpc("world_boss_state", { p_player: S.online.id, p_cycle: this.state.current - 1 }));
+      this.lastFetch = Date.now(); this.error = "";
+    } catch (e) { this.error = String(e.message || e).slice(0, 80); }
+    this.busy = false;
+    requestRender();
+  },
+  /** Gesammelte Treffer an den Server schicken (alle 4 s) */
+  async flush() {
+    if (!S.online || this.busy || this.pending <= 0) return;
+    const n = this.pending; this.pending = 0; this.busy = true;
+    try {
+      this.state = this.clean(await Online.rpc("world_boss_hit", { p_player: S.online.id, p_secret: S.online.secret, p_hits: n }));
+      this.lastFetch = Date.now(); this.error = "";
+    } catch (e) {
+      this.error = /Unbekannter Spieler/.test(e.message) ? "Erst nach deiner ersten Ranglisten-Meldung möglich (ca. 1 Minute)." : String(e.message || e).slice(0, 80);
+    }
+    this.busy = false;
+    requestRender();
+  },
+  /** Wochen mit Beitrag, deren Belohnung abholbar ist (besiegt oder vorbei) */
+  claimable(s) {
+    return [this.prev, this.state].filter((st) => st && st.myPoints > 0 && !s.wbClaimed.includes(st.cycle) && (st.defeated || st.cycle < st.current));
+  },
+};
 
 const Online = {
   top: null, rank: null, loading: false, error: "", lastSubmit: 0, lastFetch: 0,
@@ -995,6 +1131,18 @@ function sanitize(raw) {
   if (s.pet && !s.pets.includes(s.pet)) s.pet = null;
   if (!s.pet2 || !s.pets.includes(s.pet2) || s.pet2 === s.pet) s.pet2 = null;
   if (!s.pet && s.pet2) { s.pet = s.pet2; s.pet2 = null; }
+  // Bestiarium: nur bekannte Gegner/Bosse; Pet-XP: nur bekannte Pets
+  const dex = {};
+  if (s.dex && typeof s.dex === "object") for (const [k, v] of Object.entries(s.dex)) {
+    const [t, id] = k.split(":");
+    if ((t === "m" && MONSTERS[id]) || (t === "b" && BOSSES.some((b) => b.id === id))) dex[k] = Math.max(1, Math.floor(Number(v)) || 1);
+  }
+  s.dex = dex;
+  s.wbClaimed = Array.isArray(s.wbClaimed) ? s.wbClaimed.filter((n) => Number.isInteger(n) && n > 0).slice(-60) : [];
+  s.dexClaimed = Array.isArray(s.dexClaimed) ? s.dexClaimed.filter((n) => DEX_MILESTONES.some((m) => m.n === n)) : [];
+  const petXp = {};
+  if (s.petXp && typeof s.petXp === "object") for (const [id, v] of Object.entries(s.petXp)) if (petById(id)) petXp[id] = Math.max(0, Math.floor(Number(v)) || 0);
+  s.petXp = petXp;
   // Sterne: nur gültige Einträge (Teil vorhanden, 2–5)
   const stars = {};
   if (s.stars && typeof s.stars === "object") for (const [k, v] of Object.entries(s.stars)) {
@@ -1532,6 +1680,17 @@ function killMonster() {
     }
     showBanner(el.lootBanner, `<div class="loot-banner stage-banner"><div class="pixel t10 gold">${label}</div><div class="ink" style="margin-top:4px">${sub}</div></div>`, 2600);
   }
+  // Bestiarium-Eintrag + Pet-XP
+  const key = dexKey(boss, monster), firstTime = !next.dex?.[key];
+  next = { ...next, dex: { ...next.dex, [key]: (next.dex?.[key] || 0) + 1 } };
+  if (firstTime && !loot) showBanner(el.lootBanner, `<div class="loot-banner stage-banner"><div class="pixel t9 magic">NEU IM BESTIARIUM</div><div class="ink" style="margin-top:4px">${esc(boss ? boss.name : monster.name)}</div></div>`, 1800);
+  const pxp = boss ? PET_XP.boss : PET_XP.kill, petXp = { ...next.petXp };
+  for (const id of [next.pet, next.pet2]) if (id) {
+    const before = petLevel(next, id);
+    petXp[id] = (petXp[id] || 0) + pxp;
+    if (petLevel({ petXp }, id) > before) showBanner(el.lootBanner, `<div class="loot-banner stage-banner"><div class="pixel t9 accent">PET LEVEL UP!</div><div class="ink" style="margin-top:4px">${esc(petById(id).name)} · Lv. ${petLevel({ petXp }, id)}</div></div>`, 2000);
+  }
+  next = { ...next, petXp };
   setState(track(next, boss ? "boss" : "kill", Date.now(), UI.lastHitBy));
   for (let i = 0; i < 3; i++) fx.float(38 + Math.random() * 24, 46 + Math.random() * 10, `+${fmt(gold)}`, "coin");
   fx.death(!!boss, effect);
@@ -1901,6 +2060,7 @@ const TABS = [
   ["up", "UPGRADES"], ["gear", "AUSRÜSTUNG"], ["pets", "PETS"],
   ["achievements", "ERFOLGE"], ["shop", "SKINS"], ["leaderboard", "RANGLISTE"],
   ["daily", "TÄGLICH"], ["chests", "TRUHEN"], ["prestige", "PRESTIGE"],
+  ["bestiary", "BESTIARIUM"], ["worldboss", "WELT-BOSS"], ["sets", "SETS"],
   ["pass", "BATTLE PASS"],
 ];
 
@@ -1944,11 +2104,19 @@ function gearRow(kind, item, owned, equipped, iconHtml, activeLabel = null) {
   return `<button class="item rb-${item.rarity} ${equipped ? "rr-" + item.rarity : ""}" data-action="gear" data-kind="${kind}" data-arg="${item.id}" ${lootOnly || !usable ? "disabled" : ""}>
     <div class="icon-box">${iconHtml}</div>
     <div class="grow">
-      <div class="row" style="gap:8px;flex-wrap:wrap"><span class="ink">${esc(item.name)}</span><span class="pixel t7 r-${item.rarity}">${RARITY[item.rarity].name}</span>${owned ? `<span class="stars">${starText(starsOf(S, kind, item.id))}</span>` : ""}</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><span class="ink">${esc(item.name)}</span><span class="pixel t7 r-${item.rarity}">${RARITY[item.rarity].name}</span>${owned ? `<span class="stars">${starText(starsOf(S, kind, item.id))}</span>` : ""}${owned && kind === "pet" ? petLevelTag(item.id) : ""}</div>
+      ${setOf(kind, item.id) ? `<div class="pixel t7 ${activeSet(S) === setOf(kind, item.id) ? "hp" : "magic"}" style="margin-top:4px">SET: ${esc(setOf(kind, item.id).name.toUpperCase())}</div>` : ""}
       <div class="dim" style="font-size:16px;margin-top:4px">${esc(item.desc)}${owned && starsOf(S, kind, item.id) > 1 ? ` <span class="gold">· Sterne: +${Math.round((starsOf(S, kind, item.id) - 1) * STAR_BONUS * 100)} % auf alle Werte</span>` : ""}</div>
     </div>
     <div style="font-size:16px;flex-shrink:0;text-align:right">${right}</div>
   </button>`;
+}
+/** Pet-Level mit Fortschritt zum nächsten Level */
+function petLevelTag(id) {
+  const lvl = petLevel(S, id), xp = S.petXp?.[id] || 0;
+  if (lvl >= PET_MAX_LEVEL) return `<span class="pixel t7 accent">LV. MAX</span>`;
+  const from = petLevelXp(lvl), to = petLevelXp(lvl + 1);
+  return `<span class="pixel t7 accent">LV. ${lvl}</span><span class="pet-xp"><i style="width:${((xp - from) / (to - from)) * 100}%"></i></span>`;
 }
 const weaponIcon = (w, tone, cls = "wpn") =>
   `<img class="${cls} weapon-sprite pixelated ${tone ? "weapon-toned" : ""}" style="--tone:${tone || "var(--accent)"}" src="${img("wpn-" + w.id)}" alt="${esc(w.name)}">`;
@@ -1991,11 +2159,16 @@ const PANELS = {
     const rows = UI.gearTab === "armors"
       ? ownedFirst(ARMORS, S.armors, [S.armor], (a) => gearRow("armor", a, S.armors.includes(a.id), S.armor === a.id, `<img class="pixelated" src="${img(a.img)}" alt="">`))
       : ownedFirst(WEAPONS, S.weapons, [S.weapon], (w) => gearRow("weapon", w, S.weapons.includes(w.id), S.weapon === w.id, weaponIcon(w)));
-    return `<div class="grid2">${sub}</div><div class="col" data-key="gear-${UI.gearTab}">${rows}</div>`;
+    const set = activeSet(S);
+    const setCard = set
+      ? `<div class="card sel"><div class="pixel t8 hp">SET AKTIV: ${esc(set.name.toUpperCase())}</div><div class="ink" style="font-size:16px;margin-top:4px">${bonusText(set.bonus)}</div></div>`
+      : `<div class="dim center" style="font-size:15px">Waffe + Rüstung aus demselben Set geben einen Bonus – siehe Reiter SETS.</div>`;
+    return `${setCard}<div class="grid2">${sub}</div><div class="col" data-key="gear-${UI.gearTab}">${rows}</div>`;
   },
 
   pets() {
     return `<div class="dim">Bis zu 2 Begleiter kämpfen an deiner Seite. Aktives Pet antippen legt es ab. Sind beide Plätze belegt, ersetzt ein neues Pet das zweite.</div>` +
+      `<div class="dim" style="font-size:15px">Ausgerüstete Pets sammeln XP (1 pro Gegner, 10 pro Boss) und machen pro Level +${PET_LEVEL_BONUS * 100} % mehr Schaden (max. Lv. ${PET_MAX_LEVEL}).</div>` +
       ownedFirst(PETS, S.pets, [S.pet, S.pet2], (p) => gearRow("pet", p, S.pets.includes(p.id), S.pet === p.id || S.pet2 === p.id,
         `<img class="pixelated" src="${img(p.img)}" alt="">`, S.pet === p.id ? "AKTIV 1" : S.pet2 === p.id ? "AKTIV 2" : null));
   },
@@ -2102,6 +2275,83 @@ const PANELS = {
       <button class="btn" data-action="spin" ${UI.wheelSpinning || spun ? "disabled" : ""}>${ICONS.spin}${UI.wheelSpinning ? "Dreht …" : spun ? "Morgen wieder verfügbar" : "Kostenlos drehen"}</button>
       ${w && !UI.wheelSpinning ? `<div class="gold center" role="status">Gewonnen: ${WHEEL[w.index].label}</div>` : ""}
       ${UI.dailyMsg ? `<div class="magic center" role="status">${UI.dailyMsg}</div>` : ""}`;
+  },
+
+  worldboss() {
+    if (!S.online) return `<div class="pixel t10 gold">WELT-BOSS</div><div class="dim">Wähle zuerst deinen Spielernamen.</div>`;
+    const st = WB.state;
+    if (!st) return `<div class="pixel t10 gold">WELT-BOSS</div><div class="dim center">${WB.error ? esc(WB.error) : "Lade …"}</div>`;
+    const boss = WB.boss(st.cycle), per = WB.perHit(S), hp = Math.max(0, st.maxHp - st.damage);
+    const left = Math.max(0, st.endsAt - Date.now()), days = Math.floor(left / 864e5), hours = Math.floor((left % 864e5) / 36e5);
+    const claims = WB.claimable(S).map((c) => {
+      const r = c.defeated ? WB_REWARD.defeated : WB_REWARD.survived, top = c.myRank && c.myRank <= 3;
+      return `<div class="card hot"><div class="pixel t9 gold">WOCHE ${c.cycle} · ${c.defeated ? "BESIEGT!" : "VORBEI"}</div>
+        <div class="ink" style="font-size:16px;margin-top:4px">Dein Beitrag: ${fmt(c.myPoints)} Punkte${c.myRank ? ` · Platz ${c.myRank}` : ""}</div>
+        <div class="magic" style="font-size:16px">${r.gems + (top ? WB_REWARD.top3Gems : 0)} Gems · ${r.chests} Truhe${r.chests > 1 ? "n" : ""}${r.legend ? " · legendäres Teil" : ""}</div>
+        <button class="btn" style="margin-top:8px" data-action="wbClaim" data-arg="${c.cycle}">Belohnung abholen</button></div>`;
+    }).join("");
+    const top = st.top.length ? st.top.map((r, i) => `<div class="row between" style="font-size:16px;padding:3px 0">
+        <span class="${i < 3 ? "gold" : "dim"}">#${i + 1}</span><span class="grow ink" style="margin-left:10px">${esc(r.name)}</span><span class="accent">${fmt(r.points)}</span></div>`).join("")
+      : `<div class="dim center">Noch niemand hat angegriffen – sei der Erste!</div>`;
+    return `<div class="row between"><span class="pixel t10 gold">WELT-BOSS · WOCHE ${st.cycle}</span><span class="dim" style="font-size:15px">noch ${days}T ${hours}h</span></div>
+      ${claims}
+      <button class="wb-arena ${st.defeated ? "down" : ""}" data-action="wbHit" ${st.defeated ? "disabled" : ""}>
+        <img src="${img(boss.img)}" alt="">
+        <div class="pixel t10 ${st.defeated ? "hp" : "crit"}">${esc(boss.name)}</div>
+        <div class="track" style="margin-top:6px;width:100%"><div class="fill" style="width:${(hp / st.maxHp) * 100}%;background:var(--crit)"></div></div>
+        <div class="ink" style="font-size:15px;margin-top:4px">${st.defeated ? "BESIEGT! Belohnung oben abholen." : `${fmt(hp)} / ${fmt(st.maxHp)} HP`}</div>
+        ${st.defeated ? "" : `<div class="dim" style="font-size:14px">Tippen zum Angreifen · ${per} Punkte pro Treffer</div>`}
+      </button>
+      <div class="card"><div class="row between"><span class="ink">Dein Beitrag</span><span class="accent">${fmt(st.myPoints + WB.pending * per)} Punkte</span></div>
+        <div class="dim" style="font-size:15px;margin-top:4px">${st.myRank ? `Platz ${st.myRank} von ${st.participants}` : `${st.participants} Spieler dabei`} · max. 3.000 Treffer pro Tag</div>
+        <div class="dim" style="font-size:15px">Beute für alle, die mitmachen – noch mehr, wenn der Boss fällt. Top 3: +${WB_REWARD.top3Gems} Gems.</div></div>
+      ${WB.error ? `<div class="crit center" style="font-size:15px">${esc(WB.error)}</div>` : ""}
+      <div class="pixel t8 dim">TOP 10 DIESE WOCHE</div><div class="card">${top}</div>`;
+  },
+
+  bestiary() {
+    const n = dexCount(S), total = dexEntries().length;
+    const groups = [...BIOMES.map((b) => [b.id, b.name]), ["boss", "BOSSE"]];
+    const tab = UI.dexTab ?? biomeFor(S.stage).id;
+    const tabs = groups.map(([id, name]) => {
+      const list = dexEntries().filter((e) => e.group === id), got = list.filter((e) => S.dex[e.key]).length;
+      return `<button class="btn sm ${tab === id ? "" : "secondary"}" style="font-size:14px" data-action="dexTab" data-arg="${id}">${esc(name)} ${got}/${list.length}</button>`;
+    }).join("");
+    const cards = dexEntries().filter((e) => e.group === tab).map((e) => {
+      const kills = S.dex[e.key] || 0;
+      return `<div class="dex-card ${kills ? "" : "unknown"}"><img src="${img(e.img)}" alt="" style="${kills ? e.filter ?? "" : ""}">
+        <div class="dex-name">${kills ? esc(e.name) : "???"}</div><div class="dim" style="font-size:13px">${kills ? `${fmt(kills)}× besiegt` : "unentdeckt"}</div></div>`;
+    }).join("");
+    const ms = DEX_MILESTONES.map((m) => {
+      const got = S.dexClaimed.includes(m.n), ready = !got && n >= m.n;
+      return `<div class="dex-ms ${got ? "got" : ready ? "ready" : ""}"><b>${m.n}</b><span>✧${m.gems}${m.chests ? ` +${m.chests} Truhe${m.chests > 1 ? "n" : ""}` : ""}${m.legend ? " +Legendär" : ""}</span></div>`;
+    }).join("");
+    const ready = DEX_MILESTONES.filter((m) => n >= m.n && !S.dexClaimed.includes(m.n)).length;
+    return `<div class="card"><div class="row between"><span class="pixel t12 ink">${n} / ${total}</span><span class="gold" style="font-size:16px">+${Math.round(n * DEX_GOLD_PER_ENTRY * 100)} % Gold</span></div>
+        <div class="track" style="margin-top:8px"><div class="fill" style="width:${(n / total) * 100}%;background:var(--magic)"></div></div>
+        <div class="dim" style="font-size:15px;margin-top:6px">Jeder neu besiegte Gegner oder Boss wird eingetragen und gibt dauerhaft +0,5 % Gold.</div></div>
+      <div class="dex-mss">${ms}</div>
+      <button class="btn secondary" data-action="dexClaim" ${ready ? "" : "disabled"}>${ready ? `${ready} Belohnung${ready > 1 ? "en" : ""} abholen` : "Nächste Belohnung bei " + (DEX_MILESTONES.find((m) => n < m.n)?.n ?? "–")}</button>
+      ${UI.dexMsg ? `<div class="gold center" role="status" style="font-size:16px">${esc(UI.dexMsg)}</div>` : ""}
+      <div class="dex-tabs">${tabs}</div>
+      <div class="dex-grid" data-key="dex-${tab}">${cards}</div>`;
+  },
+
+  sets() {
+    const cur = activeSet(S);
+    return `<div class="dim" style="font-size:16px">Trägst du Waffe und Rüstung aus demselben Set, bekommst du den Set-Bonus zusätzlich.</div>` +
+      SETS.map((set) => {
+        const ow = set.weapons.filter((id) => S.weapons.includes(id)).length, oa = set.armors.filter((id) => S.armors.includes(id)).length;
+        const names = (list, kind) => list.map((id) => {
+          const it = ITEM_LIST[kind].find((x) => x.id === id), has = OWNED_LIST[kind] && S[OWNED_LIST[kind]].includes(id);
+          return `<span class="${has ? "ink" : "dim"}">${esc(it?.name ?? id)}</span>`;
+        }).join(", ");
+        return `<div class="card ${cur === set ? "sel" : ""}">
+          <div class="row between"><span class="pixel t9 ${cur === set ? "hp" : "gold"}">${esc(set.name.toUpperCase())}${cur === set ? " · AKTIV" : ""}</span><span class="dim" style="font-size:14px">${ow}/${set.weapons.length} W · ${oa}/${set.armors.length} R</span></div>
+          <div class="accent" style="font-size:16px;margin-top:4px">${bonusText(set.bonus)}</div>
+          <div style="font-size:14px;margin-top:6px"><span class="dim">Waffen:</span> ${names(set.weapons, "weapon")}</div>
+          <div style="font-size:14px;margin-top:2px"><span class="dim">Rüstungen:</span> ${names(set.armors, "armor")}</div></div>`;
+      }).join("");
   },
 
   pass() {
@@ -2255,6 +2505,7 @@ function render() {
 const ACTIONS = {
   tab(id) {
     if (id === "leaderboard" && Date.now() - Online.lastFetch > 15000) Online.refresh();
+    if (id === "worldboss" && Date.now() - WB.lastFetch > 10000) WB.refresh();
     UI.tab = UI.tab === id && id === "settings" ? "up" : id;
     UI.preview = null;
     UI.settingsMsg = "";
@@ -2287,6 +2538,36 @@ const ACTIONS = {
     UI.wheel = { index, turns: (UI.wheel?.turns ?? 0) + 5 };
     UI.wheelSpinning = true;
     setTimeout(() => { UI.wheelSpinning = false; requestRender(); }, 2200);
+  },
+  wbHit() {
+    if (!WB.state || WB.state.defeated) return;
+    const now = Date.now();
+    WB.taps = WB.taps.filter((t) => now - t < 1000);
+    if (WB.taps.length >= WB_MAX_TAPS_PER_S) return;
+    WB.taps.push(now); WB.pending++;
+    el.panel.querySelector(".wb-arena img")?.animate([{ transform: "scale(1)" }, { transform: "scale(0.94) rotate(-2deg)" }, { transform: "scale(1)" }], { duration: 140 });
+  },
+  wbClaim(cycle) {
+    const c = WB.claimable(S).find((x) => x.cycle === Number(cycle));
+    if (!c) return;
+    const r = c.defeated ? WB_REWARD.defeated : WB_REWARD.survived, top = c.myRank && c.myRank <= 3;
+    const e = engagement(S); e.chests += r.chests;
+    let save = { ...S, gems: S.gems + r.gems + (top ? WB_REWARD.top3Gems : 0), engagement: e, wbClaimed: [...S.wbClaimed, c.cycle] };
+    if (r.legend) save = grantPassReward(save, { legend: 1 }).save;
+    setState(save);
+  },
+  dexTab(id) { UI.dexTab = id; },
+  dexClaim() {
+    const n = dexCount(S); let save = S; const got = [];
+    for (const m of DEX_MILESTONES) {
+      if (n < m.n || save.dexClaimed.includes(m.n)) continue;
+      const e = engagement(save); e.chests += m.chests;
+      save = { ...save, gems: save.gems + m.gems, engagement: e, dexClaimed: [...save.dexClaimed, m.n] };
+      if (m.legend) { const r = grantPassReward(save, { legend: 1 }); save = r.save; got.push(r.text); }
+      got.push(`${m.gems} Gems${m.chests ? ` + ${m.chests} Truhe${m.chests > 1 ? "n" : ""}` : ""}`);
+    }
+    if (!got.length) return;
+    setState(save); UI.dexMsg = got.join(" · ");
   },
   passQuest(id) { setState(claimPassQuest(S, id)); },
   passPremium() {
@@ -2470,6 +2751,8 @@ function init() {
   setInterval(() => { saveGame(); }, 5000);
   // Online-Rangliste: regelmäßig melden (nur wenn mitgemacht wird)
   setInterval(() => Online.submit(), 15000);
+  // Welt-Boss: Treffer alle 4 s melden, Stand alle 20 s neu laden (nur wenn der Reiter offen ist)
+  setInterval(() => { if (WB.pending > 0) WB.flush(); else if (UI.tab === "worldboss" && Date.now() - WB.lastFetch > 20000) WB.refresh(); }, 4000);
   setTimeout(() => Online.submit(true), 3000);
   requestPersistentStorage();
   setInterval(() => { if (UI.tab === "daily") requestRender(); }, 1000);

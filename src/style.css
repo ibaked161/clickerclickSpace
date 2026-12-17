@@ -485,3 +485,27 @@ textarea:focus { box-shadow: inset 0 0 0 1px var(--accent); }
 .pass-cell.wpn { flex-direction: column; justify-content: center; gap: 2px; text-align: center; font-size: 13px; }
 .pass-cell.wpn span { overflow-wrap: normal; hyphens: auto; }
 .pass-arm { width: 44px; height: 44px; object-fit: contain; flex-shrink: 0; }
+
+/* Bestiarium */
+.dex-tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
+.dex-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.dex-card { background: #ffffff0a; box-shadow: inset 0 0 0 1px var(--line); border-radius: 8px; padding: 6px; text-align: center; }
+.dex-card img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+.dex-card.unknown img { filter: brightness(0) opacity(.45); }
+.dex-name { font-size: 13px; color: var(--ink); line-height: 1.15; min-height: 2.3em; overflow-wrap: anywhere; }
+.dex-mss { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.dex-ms { display: flex; flex-direction: column; align-items: center; padding: 4px; border-radius: 6px; background: #ffffff08; font-size: 13px; color: var(--dim); }
+.dex-ms b { font-size: 16px; color: var(--ink); }
+.dex-ms.ready { box-shadow: inset 0 0 0 2px var(--hp); }
+.dex-ms.got { opacity: .45; }
+/* Pet-Level */
+.pet-xp { display: inline-block; width: 46px; height: 6px; background: #ffffff1a; border-radius: 3px; overflow: hidden; align-self: center; }
+.pet-xp i { display: block; height: 100%; background: var(--accent); }
+
+/* Welt-Boss */
+.wb-arena { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; padding: 12px; border: 0; border-radius: 12px; cursor: pointer;
+  background: radial-gradient(circle at 50% 40%, #ff5a7a33, transparent 70%), #ffffff08; box-shadow: inset 0 0 0 2px #ff5a7a55;
+  font: inherit; color: inherit; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.wb-arena img { width: 70%; max-width: 260px; aspect-ratio: 1; object-fit: contain; pointer-events: none; }
+.wb-arena:active { box-shadow: inset 0 0 0 3px var(--crit); }
+.wb-arena.down img { filter: grayscale(1) brightness(.6); }
